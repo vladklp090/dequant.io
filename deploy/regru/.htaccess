@@ -2,6 +2,16 @@ DirectoryIndex index.html
 RewriteEngine On
 RewriteBase /
 
+# ACME/Let's Encrypt: проверка домена не должна перехватываться SPA-fallback.
+RewriteRule ^\.well-known/ - [L]
+
+# HTTP → HTTPS. SSL терминируется на nginx перед Apache, поэтому %{HTTPS} в
+# .htaccess всегда off; ориентируемся на X-Forwarded-Proto (кроме ACME-проверки,
+# чтобы продление сертификата работало по HTTP).
+RewriteCond %{HTTP:X-Forwarded-Proto} ^http$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
 # /api/* → PHP-прокси на API домашнего ПК (same-origin, без CORS/LNA).
 RewriteRule ^api/(.*)$ api-proxy.php [QSA,L]
 

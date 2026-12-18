@@ -45,6 +45,15 @@ npm run build   # VITE_SITE_URL=https://dequantlabs.ru из .env; VITE_API_BASE 
 4. На ПК должны работать: сервер на `127.0.0.1:3030` (`start-local.cmd`),
    Magnitude (Qwen3.5 4B загружена или загрузится по запросу) и
    `tailscale funnel --bg 3030` (HTTPS `https://vladi.tail2e855a.ts.net`).
+5. SSL: в ispmanager → «SSL-сертификаты» → «Добавить сертификат» → «Let's Encrypt»
+   выбрать `dequantlabs.ru` (домен + www), дождаться окончания загрузки формы
+   (кнопка «Выпустить» станет активной) и выпустить. В `.htaccess` уже есть
+   исключение `/.well-known/` для ACME и редирект HTTP→HTTPS по
+   `X-Forwarded-Proto` (SSL терминируется на nginx, `%{HTTPS}` в Apache всегда off).
+
+**Статус в этой среде (19.12.2026):** выложено в
+`/var/www/u3773497/data/www/dequantlabs.ru` (589 файлов), Let's Encrypt для
+`dequantlabs.ru`/`www` выпущен, HTTPS работает, `www` открывается, HTTP→HTTPS 301.
 
 ## Проверка после выкладки
 

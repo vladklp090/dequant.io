@@ -12,10 +12,10 @@
 > (`modelCalled=true`, `route=generated`, 2.2–4.4 с).
 > Сборка: `dist/assets/index-Dh76EOEO.js` / `index--8A7iOux.css`;
 > 510 preview-страниц, sitemap 511 URL, 26 OG-картинок.
-> Основной домен — dequantlabs.ru (хостинг reg.ru: статика + PHP-прокси
-> `/api/*` на Tailscale Funnel); kubim.ru больше не используется. На момент
-> записи dequantlabs.ru ещё не резолвится, выкладка ожидает FTP/SSH;
-> PHP-прокси проверен локально (portable PHP 8.4 → Node API и реальный Funnel).
+> Основной домен — **https://dequantlabs.ru** (хостинг reg.ru: статика + PHP-прокси
+> `/api/*` на Tailscale Funnel); kubim.ru больше не используется. Сайт развёрнут
+> и проверен вживую: HTTPS Let's Encrypt, HTTP→HTTPS, preview-редиректы, каталог,
+> живой помощник Qwen3.5 4B и настоящий Magnitude через PHP-прокси, JS-ошибок нет.
 > Резервная статика — GitHub Pages (`https://vladklp090.github.io/dequant.io/`),
 > прямой запасной вход — `https://vladi.tail2e855a.ts.net/`.
 > Разделы ниже относятся к прогону 0.3.0 (коммит `e9b222e`) и сохранены как
