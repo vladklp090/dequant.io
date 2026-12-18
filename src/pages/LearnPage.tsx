@@ -2,6 +2,12 @@ import { useState } from 'react'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Link, NavLink, Outlet, useMatch } from 'react-router'
 import { PageIntro } from '../components/PageIntro'
+import { KnowledgeHub } from '../components/KnowledgeHub'
+import {
+  getKnowledgeSection,
+  getPopulatedSections,
+  getSectionMaterialCount,
+} from '../data/knowledge'
 
 const resources = [
   { stage: 'Python', title: 'Хендбук по Python от Яндекса', provider: 'Яндекс', description: 'Русскоязычный учебник с задачами: базовые конструкции, коллекции, функции и практика.', url: 'https://contest.yandex.ru/tracks/python', note: 'Бесплатные материалы' },
@@ -19,30 +25,40 @@ const resources = [
   { stage: 'LLM', title: 'Generative AI for Beginners', provider: 'Microsoft', description: 'Открытые уроки о генеративном ИИ, приложениях, RAG, агентах и ответственной разработке.', url: 'https://github.com/microsoft/generative-ai-for-beginners', note: 'Открытый репозиторий' },
   { stage: 'Практика', title: 'Kaggle Learn', provider: 'Kaggle', description: 'Небольшие курсы по pandas, data visualization, SQL, Intro to ML и другим практическим темам.', url: 'https://www.kaggle.com/learn', note: 'Бесплатно • English' },
 ]
-const learningSections = [
-  { label: 'Статьи', to: '/learn/articles', description: 'Читайте о моделях, инструментах и инженерных приёмах в удобном темпе.' },
-  { label: 'Локально', to: '/learn/local', description: 'Запустите модель на своём компьютере: форматы, программы и требования к памяти.' },
-  { label: 'Практика по LLM', to: '/learn/llm', description: 'Пробуйте готовые примеры, собирайте агентов и работайте с документами.' },
-  { label: 'Языки программирования', to: '/learn/programming', description: 'Осваивайте Python, JavaScript и TypeScript по учебникам и упражнениям.' },
-]
 
 export default function LearnPage() {
+  const sections = getPopulatedSections()
   return <>
-    <PageIntro eyebrow="dequant.io" title="База знаний" description="Выберите, как вам удобнее разобраться в теме. Читайте статьи, запускайте модели локально, повторяйте практические примеры или изучайте язык программирования." />
+    <PageIntro
+      eyebrow="dequant.io"
+      title="База знаний"
+      description="Шесть направлений: основы и выбор первой модели, устройство ИИ, локальный запуск, практические руководства, разработка и словарь. Материалы собраны в единую библиотеку и связаны с каталогом моделей и инструментами."
+      aside={<Link className="primary-link" to="/learn/articles">Все статьи <ArrowRight size={18} aria-hidden="true" /></Link>}
+    />
     <section className="section learning-overview" aria-label="Разделы базы знаний">
-      {learningSections.map(section => <Link className="learning-card" key={section.to} to={section.to}>
-        <h2>{section.label}</h2><p>{section.description}</p><ArrowRight size={20} aria-hidden="true" />
+      {sections.map((section, index) => <Link className="learning-card knowledge-overview-card" key={section.id} to={section.route}>
+        <span className="mini-label">{String(index + 1).padStart(2, '0')} • {section.eyebrow}</span>
+        <h2>{section.title}</h2>
+        <p>{section.description}</p>
+        <span className="knowledge-card-meta">{getSectionMaterialCount(section.id)} материалов <ArrowRight size={19} aria-hidden="true" /></span>
       </Link>)}
+    </section>
+    <section className="section learning-more" aria-label="Дополнительные материалы">
+      <Link className="knowledge-link-card" to="/learn/articles"><strong>Библиотека статей</strong><p>Общий список всех материалов с фильтрами по разделам и темам — без дублей.</p><span className="knowledge-link-more">Открыть <ArrowRight size={15} aria-hidden="true" /></span></Link>
+      <Link className="knowledge-link-card" to="/learn/llm"><strong>Практика по LLM</strong><p>Внешние курсы и учебники по основам ИИ, машинному обучению и языковым моделям.</p><span className="knowledge-link-more">Открыть <ArrowRight size={15} aria-hidden="true" /></span></Link>
     </section>
   </>
 }
 
 export function LearningLayout() {
   const isOverview = useMatch('/learn')
+  const sections = getPopulatedSections()
   return <>
     {!isOverview && <nav className="learning-nav" aria-label="Разделы базы знаний">
-      <Link to="/learn">База знаний</Link>
-      {learningSections.map(section => <NavLink key={section.to} to={section.to}>{section.label}</NavLink>)}
+      <NavLink to="/learn" end>База знаний</NavLink>
+      {sections.map(section => <NavLink key={section.id} to={section.route}>{section.shortTitle}</NavLink>)}
+      <NavLink to="/learn/articles">Все статьи</NavLink>
+      <NavLink to="/learn/llm">Практика по LLM</NavLink>
     </nav>}
     <Outlet />
   </>
@@ -53,6 +69,23 @@ export function LearningResources({ track }: { track: 'llm' | 'programming' }) {
   const isLlm = track === 'llm'
   const categories = isLlm ? ['Основы ИИ', 'ML', 'LLM'] : ['Python', 'JavaScript', 'TypeScript', 'Практика']
   const available = resources.filter(item => categories.includes(item.stage))
+  const developmentSection = getKnowledgeSection('development')
+  if (!isLlm && developmentSection) {
+    return <>
+      <PageIntro
+        eyebrow={developmentSection.eyebrow}
+        title={developmentSection.title}
+        description={developmentSection.description}
+        aside={<Link className="primary-link" to="/learn/articles?section=development">Статьи раздела <ArrowRight size={18} aria-hidden="true" /></Link>}
+      />
+      <KnowledgeHub section={developmentSection} />
+      <section className="resource-library section section-tinted">
+        <div className="home-section-heading"><p className="kicker">Внешние материалы</p><h2>Курсы и учебники по языкам и API</h2></div>
+        <div className="resource-filters" role="group" aria-label="Фильтр материалов">{['Все', ...categories].map(item => <button type="button" key={item} className={filter === item ? 'active' : ''} onClick={() => setFilter(item)} aria-pressed={filter === item}>{item}</button>)}</div>
+        <div className="resource-list">{available.filter(item => filter === 'Все' || item.stage === filter).map((resource, index) => <a key={resource.title} href={resource.url} target="_blank" rel="noreferrer" className="resource-row"><span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><div><small>{resource.stage} • {resource.provider}</small><h3>{resource.title}</h3><p>{resource.description}</p></div><strong>{resource.note}</strong><ArrowUpRight size={20} aria-hidden="true" /></a>)}</div>
+      </section>
+    </>
+  }
   return <>
     <PageIntro eyebrow="База знаний" title={isLlm ? 'Практика по LLM' : 'Языки программирования'} description={isLlm ? 'Попробуйте локальный запуск, работу с документами и агентов, затем углубитесь в курсы.' : 'Выберите язык и начните с учебника или упражнений. Python подходит для работы с данными и моделями, JavaScript и TypeScript — для веб-приложений.'} />
     {isLlm && <section className="section learning-overview" aria-label="Прикладные материалы по LLM">
@@ -62,7 +95,7 @@ export function LearningResources({ track }: { track: 'llm' | 'programming' }) {
     </section>}
     <section className="resource-library section section-tinted">
       <div className="home-section-heading"><h2>Курсы и учебники</h2></div>
-      <div className="resource-filters" role="group" aria-label="Фильтр материалов">{['Все', ...categories].map(item => <button key={item} className={filter === item ? 'active' : ''} onClick={() => setFilter(item)} aria-pressed={filter === item}>{item}</button>)}</div>
+      <div className="resource-filters" role="group" aria-label="Фильтр материалов">{['Все', ...categories].map(item => <button type="button" key={item} className={filter === item ? 'active' : ''} onClick={() => setFilter(item)} aria-pressed={filter === item}>{item}</button>)}</div>
       <div className="resource-list">{available.filter(item => filter === 'Все' || item.stage === filter).map((resource, index) => <a key={resource.title} href={resource.url} target="_blank" rel="noreferrer" className="resource-row"><span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><div><small>{resource.stage} • {resource.provider}</small><h3>{resource.title}</h3><p>{resource.description}</p></div><strong>{resource.note}</strong><ArrowUpRight size={20} aria-hidden="true" /></a>)}</div>
     </section>
   </>

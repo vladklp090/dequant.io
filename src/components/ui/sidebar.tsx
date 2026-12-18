@@ -608,6 +608,8 @@ function SidebarMenuSkeleton({
 }) {
   // Random width between 50 to 90%.
   const width = React.useMemo(() => {
+    // shadcn/ui boilerplate: случайная ширина скелетона; на бизнес-логику не влияет.
+    // eslint-disable-next-line react-hooks/purity -- shadcn/ui boilerplate
     return `${Math.floor(Math.random() * 40) + 50}%`
   }, [])
 
@@ -722,5 +724,7 @@ export {
   SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
+  // shadcn/ui boilerplate: вместе с компонентами экспортируется хук useSidebar.
+  // eslint-disable-next-line react-refresh/only-export-components -- shadcn/ui boilerplate
   useSidebar,
 }

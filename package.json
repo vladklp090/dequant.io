@@ -8,7 +8,17 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "models:refresh": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/refresh-online-models.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "server": "node --disable-warning=ExperimentalWarning --experimental-strip-types server/index.ts",
+    "server:watch": "node --disable-warning=ExperimentalWarning --experimental-strip-types --watch server/index.ts",
+    "db:migrate": "node --disable-warning=ExperimentalWarning --experimental-strip-types server/scripts/migrate.ts",
+    "db:seed": "node --disable-warning=ExperimentalWarning --experimental-strip-types server/scripts/seed.ts",
+    "fake:oidc": "node --disable-warning=ExperimentalWarning --experimental-strip-types server/scripts/fake-oidc.ts",
+    "assistant:eval": "node --disable-warning=ExperimentalWarning --experimental-strip-types server/assistant/eval/run.ts",
+    "assistant:serve": "node --disable-warning=ExperimentalWarning --experimental-strip-types server/assistant/eval/serve.ts",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test \"server/tests/*.test.ts\"",
+    "test:e2e": "node scripts/e2e/run.mjs",
+    "test:e2e:server": "node scripts/e2e/server-check.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -47,6 +57,7 @@
     "input-otp": "^1.4.2",
     "lucide-react": "^0.562.0",
     "next-themes": "^0.4.6",
+    "openid-client": "^6.9.1",
     "react": "^19.2.0",
     "react-day-picker": "^9.13.0",
     "react-dom": "^19.2.0",

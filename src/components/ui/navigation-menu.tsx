@@ -164,5 +164,7 @@ export {
   NavigationMenuLink,
   NavigationMenuIndicator,
   NavigationMenuViewport,
+  // shadcn/ui boilerplate: вместе с компонентами экспортируется helper стилей.
+  // eslint-disable-next-line react-refresh/only-export-components -- shadcn/ui boilerplate
   navigationMenuTriggerStyle,
 }

@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 tmp-*
+.tmp/
+.data/
+.env
+scripts/e2e/artifacts/
+scripts/e2e/**/artifacts/
 
 # Editor directories and files
 .vscode/*

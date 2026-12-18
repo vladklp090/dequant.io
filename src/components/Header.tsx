@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Menu, Snowflake, Sun, X } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
+import { AuthMenu } from './AuthMenu'
 import { useTheme } from '../context/ThemeContext'
 
 const navItems = [
@@ -16,7 +17,19 @@ export function Header() {
 
   return (
     <header className="site-header">
-      <a className="skip-link" href="#main">К содержанию</a>
+      {/* HashRouter: обычный href="#main" сменил бы hash-маршрут на «main» и
+          показал 404. Переводим фокус на <main> программно, без смены маршрута. */}
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={event => {
+          event.preventDefault()
+          const main = document.getElementById('main')
+          if (!main) return
+          main.focus({ preventScroll: true })
+          main.scrollIntoView({ block: 'start' })
+        }}
+      >К содержанию</a>
       <div className="topline">
         <Link className="brand" to="/" onClick={() => setMenuOpen(false)} aria-label="dequant.io — главная">
           <span className="brand-mark" aria-hidden="true">
@@ -31,7 +44,8 @@ export function Header() {
           {navItems.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => isActive ? 'active' : ''}>{item.label}</NavLink>)}
         </nav>
         <div className="header-actions">
-          <button className="icon-button theme-toggle" onClick={toggleTheme} title={theme === 'winter' ? 'Включить светлую тему' : 'Включить зимнюю тему'} aria-label={theme === 'winter' ? 'Включить светлую тему' : 'Включить зимнюю тему'} aria-pressed={theme === 'winter'}>
+          <AuthMenu />
+          <button className="icon-button theme-toggle" onClick={toggleTheme} title={theme === 'winter' ? 'Включить светлую тему' : 'Включить зимнюю тему'} aria-label={theme === 'winter' ? 'Включить светлую тему' : 'Включить зимнюю тему'}>
             {theme === 'winter' ? <Sun size={19} /> : <Snowflake size={19} />}
           </button>
           <button className="icon-button mobile-menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}>

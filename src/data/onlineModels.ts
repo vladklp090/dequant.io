@@ -27,14 +27,15 @@ export const benchmarks = [
   { task: 'code', dataset: 'SWE-bench/SWE-bench_Verified', name: 'SWE-bench Verified' },
 ] as const
 
-interface Source {
+export interface Source {
   key: string
   task: ModelTask
   url: string
   benchmark?: string
 }
 
-const sources: Source[] = [
+/** Описание источников онлайн-снимка: используется и клиентом, и seed БД. */
+export const sources: Source[] = [
   ...benchmarks.map(({ task, dataset, name }) => ({
     key: dataset, task, url: `${hub}/api/datasets/${dataset}/leaderboard`, benchmark: name,
   })),
@@ -56,6 +57,7 @@ interface BenchmarkResult {
 interface Entry {
   id: string
   task: ModelTask
+  createdAt?: string
   benchmark?: BenchmarkResult
 }
 
@@ -78,15 +80,26 @@ export function readSnapshot(value: unknown): OnlineSnapshot {
 }
 
 export function mergeSnapshots(current: OnlineSnapshot, incoming: OnlineSnapshot): OnlineSnapshot {
+  const knownDates = new Map<string, string>()
+  for (const source of [...Object.values(current), ...Object.values(incoming)]) {
+    for (const entry of source.entries) {
+      if (entry.createdAt && Number.isFinite(Date.parse(entry.createdAt))) knownDates.set(entry.id.toLowerCase(), entry.createdAt)
+    }
+  }
+  const withDate = (entry: Entry): Entry => {
+    if (entry.createdAt && Number.isFinite(Date.parse(entry.createdAt))) return entry
+    const createdAt = knownDates.get(entry.id.toLowerCase())
+    return createdAt ? { ...entry, createdAt } : entry
+  }
   const merged = { ...current }
   for (const [key, next] of Object.entries(incoming)) {
     const previous = current[key]
     if (previous && Date.parse(previous.updatedAt) >= Date.parse(next.updatedAt)) continue
     // Keep discoveries when the Hub's top or newest list rotates.
     const seen = new Set(next.entries.map(entry => entry.id.toLowerCase()))
-    const entries = previous && !next.entries.some(entry => entry.benchmark)
+    const entries = (previous && !next.entries.some(entry => entry.benchmark)
       ? [...next.entries, ...previous.entries.filter(old => !seen.has(old.id.toLowerCase()))].slice(0, 60)
-      : next.entries
+      : next.entries).map(withDate)
     merged[key] = { ...next, entries }
   }
   return merged
@@ -113,11 +126,52 @@ async function fetchSource(source: Source): Promise<[string, SourceSnapshot]> {
         dataset: source.key, name: source.benchmark, rank: row.rank, value: row.value, verified: row.verified === true,
       } })
     } else {
-      entries.push({ id, task: source.task })
+      const createdAt = typeof row?.createdAt === 'string' && Number.isFinite(Date.parse(row.createdAt)) ? row.createdAt : undefined
+      entries.push({ id, task: source.task, ...(createdAt ? { createdAt } : {}) })
     }
   }
   if (!entries.length) throw new Error('Hub returned no model entries')
   return [source.key, { updatedAt: new Date().toISOString(), entries: entries.slice(0, 60) }]
+}
+
+async function fetchModelCreatedAt(id: string): Promise<string | undefined> {
+  try {
+    const response = await fetch(`${hub}/api/models/${id}?expand[]=createdAt`, {
+      cache: 'no-store', signal: AbortSignal.timeout(8_000),
+    })
+    if (!response.ok) return undefined
+    const data: unknown = await response.json()
+    const createdAt = (data as { createdAt?: unknown })?.createdAt
+    return typeof createdAt === 'string' && Number.isFinite(Date.parse(createdAt)) ? createdAt : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export async function enrichModelDates(snapshot: OnlineSnapshot): Promise<OnlineSnapshot> {
+  const missing = new Set<string>()
+  for (const source of Object.values(snapshot)) {
+    for (const entry of source.entries) {
+      if (!entry.createdAt || !Number.isFinite(Date.parse(entry.createdAt))) missing.add(entry.id)
+    }
+  }
+  if (!missing.size) return snapshot
+  const dates = new Map<string, string>()
+  const ids = [...missing]
+  for (let offset = 0; offset < ids.length; offset += 8) {
+    const batch = ids.slice(offset, offset + 8)
+    const results = await Promise.all(batch.map(async id => [id, await fetchModelCreatedAt(id)] as const))
+    for (const [id, createdAt] of results) if (createdAt) dates.set(id.toLowerCase(), createdAt)
+  }
+  if (!dates.size) return snapshot
+  return Object.fromEntries(Object.entries(snapshot).map(([key, source]) => [key, {
+    ...source,
+    entries: source.entries.map(entry => {
+      if (entry.createdAt && Number.isFinite(Date.parse(entry.createdAt))) return entry
+      const createdAt = dates.get(entry.id.toLowerCase())
+      return createdAt ? { ...entry, createdAt } : entry
+    }),
+  }]))
 }
 
 export async function refreshOnlineModels(previous: OnlineSnapshot, force = false) {
@@ -132,13 +186,15 @@ export async function refreshOnlineModels(previous: OnlineSnapshot, force = fals
       else failures.push(batch[index].key)
     }
   }
-  return { snapshot: mergeSnapshots(previous, incoming), failures, updated: Object.keys(incoming).length }
+  const merged = mergeSnapshots(previous, incoming)
+  return { snapshot: await enrichModelDates(merged), failures, updated: Object.keys(incoming).length }
 }
 
 export interface OnlineModel {
   id: string
   tasks: ModelTask[]
   results: BenchmarkResult[]
+  createdAt?: string
 }
 
 export function listOnlineModels(snapshot: OnlineSnapshot): OnlineModel[] {
@@ -146,6 +202,7 @@ export function listOnlineModels(snapshot: OnlineSnapshot): OnlineModel[] {
   for (const entry of Object.values(snapshot).flatMap(source => source.entries)) {
     const key = entry.id.toLowerCase()
     const model = models.get(key) ?? { id: entry.id, tasks: [], results: [] }
+    if (!model.createdAt && entry.createdAt && Number.isFinite(Date.parse(entry.createdAt))) model.createdAt = entry.createdAt
     if (!model.tasks.includes(entry.task)) model.tasks.push(entry.task)
     if (entry.benchmark) {
       const current = model.results.findIndex(result => result.dataset === entry.benchmark?.dataset)

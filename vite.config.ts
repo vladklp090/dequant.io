@@ -1,21 +1,35 @@
 import path from "path"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, loadEnv, type Plugin } from "vite"
 import { VitePWA } from 'vite-plugin-pwa'
 import { inspectAttr } from 'kimi-plugin-inspect-react'
 
-export default defineConfig({
+function linkPreviewPlugin(siteUrl: string): Plugin {
+  return {
+    name: 'dequant-link-preview',
+    transformIndexHtml(html) {
+      return html.replace(/__SITE_URL__/g, siteUrl)
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const siteUrl = (env.VITE_SITE_URL || env.SITE_URL || process.env.VITE_SITE_URL || 'https://dequant.io').replace(/\/+$/, '')
+
+  return {
   base: './',
   plugins: [
+    linkPreviewPlugin(siteUrl),
     inspectAttr(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'dequant.io — выбор ИИ без мифов',
+        name: 'dequant.io — подбор и сравнение нейросетей',
         short_name: 'dequant.io',
-        description: 'Сравнение ИИ, локальные инструменты, статьи, бесплатное обучение и обновляемый каталог.',
+        description: 'Подберите нейросеть под свою задачу, сравните модели и узнайте, какие из них можно запустить на вашем компьютере.',
         lang: 'ru',
         start_url: './',
         scope: './',
@@ -42,6 +56,8 @@ export default defineConfig({
       },
     }),
   ],
-  server: { port: 3000 },
+  // В режиме разработки API обслуживает локальный сервер (npm run server, порт 3030).
+  server: { port: 3000, proxy: { '/api': { target: 'http://127.0.0.1:3030', changeOrigin: false } } },
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+  }
 })

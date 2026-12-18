@@ -1,4 +1,4 @@
-import { ArrowUp, BookOpen, GitCompareArrows, HardDrive, Heart, Newspaper } from 'lucide-react'
+import { ArrowUp, BookOpen, Gauge, GitCompareArrows, HardDrive, Heart, Newspaper } from 'lucide-react'
 import { Link } from 'react-router'
 
 export function Footer() {
@@ -13,6 +13,7 @@ export function Footer() {
           <Link to="/models"><GitCompareArrows size={16} /> Сравнение моделей</Link>
           <Link to="/news"><Newspaper size={16} /> Новости</Link>
           <Link to="/learn/local"><HardDrive size={16} /> Локальный запуск</Link>
+          <Link to="/calculator"><Gauge size={16} /> Локальный калькулятор</Link>
           <Link to="/learn"><BookOpen size={16} /> База знаний</Link>
           <Link to="/donate"><Heart size={16} /> Пожертвовать</Link>
         </nav>

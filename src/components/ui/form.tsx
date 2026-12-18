@@ -156,6 +156,8 @@ function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
 }
 
 export {
+  // shadcn/ui boilerplate: хук useFormField экспортируется вместе с компонентами формы.
+  // eslint-disable-next-line react-refresh/only-export-components -- shadcn/ui boilerplate
   useFormField,
   Form,
   FormItem,

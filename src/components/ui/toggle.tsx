@@ -42,4 +42,6 @@ function Toggle({
   )
 }
 
+// shadcn/ui boilerplate: рядом с компонентом экспортируются варианты стилей.
+// eslint-disable-next-line react-refresh/only-export-components -- shadcn/ui boilerplate
 export { Toggle, toggleVariants }

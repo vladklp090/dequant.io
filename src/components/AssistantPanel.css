@@ -1,0 +1,611 @@
+/* Панель помощника в поиске dequant.io (§6). Стили изолированы префиксом .assistant-. */
+
+.assistant-panel {
+  position: relative;
+  z-index: 11;
+  width: 100%;
+  margin-top: 14px;
+  padding: clamp(14px, 1.8vw, 20px);
+  border: 1px solid color-mix(in oklab, var(--coral-ink) 30%, var(--grid));
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 130% at 0% 0%, color-mix(in oklab, var(--coral) 12%, transparent), transparent 58%),
+    color-mix(in oklab, var(--surface) 97%, transparent);
+  color: var(--ink);
+  box-shadow: 0 22px 54px -28px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .05);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  animation: assistant-in .2s ease-out both;
+  text-align: left;
+}
+
+.assistant-panel.is-fallback {
+  border-color: color-mix(in oklab, var(--yellow) 34%, var(--grid));
+}
+
+@keyframes assistant-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.assistant-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.assistant-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--body-ink);
+  font: 700 11px 'IBM Plex Mono', monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.assistant-eyebrow > svg {
+  color: var(--coral-ink);
+}
+
+.assistant-dismiss {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted-ink);
+  transition: background-color .16s ease-out, color .16s ease-out, border-color .16s ease-out;
+}
+
+.assistant-dismiss:hover {
+  border-color: var(--grid);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.assistant-dismiss:focus-visible,
+.assistant-retry:focus-visible,
+.assistant-action:focus-visible,
+.assistant-source:focus-visible {
+  outline: 2px solid var(--coral-ink);
+  outline-offset: 2px;
+}
+
+.assistant-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid var(--grid);
+  border-radius: 999px;
+  font: 700 10px 'IBM Plex Mono', monospace;
+  letter-spacing: .04em;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.assistant-badge-test {
+  border-color: color-mix(in oklab, var(--yellow) 55%, var(--grid));
+  background: color-mix(in oklab, var(--yellow) 16%, var(--surface));
+  color: var(--ink);
+}
+
+.assistant-badge-ok {
+  border-color: color-mix(in oklab, var(--coral) 48%, var(--grid));
+  background: color-mix(in oklab, var(--coral) 14%, var(--surface));
+  color: var(--ink);
+}
+
+.assistant-badge-warn {
+  border-color: color-mix(in oklab, var(--yellow) 46%, var(--grid));
+  background: color-mix(in oklab, var(--yellow) 12%, var(--surface));
+  color: var(--ink);
+}
+
+.assistant-badge-neutral {
+  background: var(--paper);
+  color: var(--body-ink);
+}
+
+.assistant-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.assistant-query {
+  min-width: 0;
+  color: var(--muted-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.assistant-summary {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: clamp(15px, 1.35vw, 17px);
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.assistant-summary.is-fallback {
+  font-weight: 500;
+  color: var(--body-ink);
+}
+
+.assistant-clarification {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklab, var(--coral-ink) 34%, var(--grid));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--coral) 8%, var(--paper));
+}
+
+.assistant-clarification > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--coral-ink);
+}
+
+.assistant-clarification p {
+  margin: 3px 0 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.assistant-section {
+  margin-top: 14px;
+}
+
+.assistant-section-label {
+  margin: 0 0 8px;
+  color: var(--muted-ink);
+  font: 600 10px 'IBM Plex Mono', monospace;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.assistant-recommendations,
+.assistant-sources,
+.assistant-suggestions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assistant-recommendations {
+  display: grid;
+  gap: 10px;
+}
+
+.assistant-recommendation {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--grid);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--paper) 82%, transparent);
+}
+
+.assistant-rec-notes {
+  display: grid;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.assistant-rec-notes p {
+  margin: 0;
+  color: var(--body-ink);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.assistant-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted-ink);
+  font: 600 10px 'IBM Plex Mono', monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.assistant-label-warn {
+  color: color-mix(in oklab, var(--yellow) 62%, var(--ink));
+}
+
+.assistant-source {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--grid);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  color: var(--ink);
+  transition: border-color .16s ease-out, background-color .16s ease-out, transform .16s ease-out;
+}
+
+.assistant-source:hover {
+  border-color: color-mix(in oklab, var(--coral-ink) 48%, var(--grid));
+  background: color-mix(in oklab, var(--coral) 7%, var(--surface));
+  transform: translateY(-1px);
+}
+
+.assistant-source-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.assistant-source-head strong {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.assistant-source-head svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--coral-ink);
+}
+
+.assistant-source-sub {
+  color: var(--body-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.assistant-source-meta {
+  color: var(--muted-ink);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.assistant-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px 14px;
+  margin: 7px 0 0;
+  padding-top: 7px;
+  border-top: 1px dashed color-mix(in oklab, var(--grid) 80%, transparent);
+}
+
+.assistant-facts div {
+  min-width: 0;
+}
+
+.assistant-facts dt {
+  margin: 0;
+  color: var(--muted-ink);
+  font: 600 9px 'IBM Plex Mono', monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.assistant-facts dd {
+  margin: 1px 0 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.assistant-sources {
+  display: grid;
+  gap: 8px;
+}
+
+.assistant-suggestions {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.assistant-suggestions li {
+  color: var(--body-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.assistant-notes {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklab, var(--yellow) 30%, var(--grid));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--yellow) 7%, var(--paper));
+}
+
+.assistant-notes .assistant-section-label {
+  margin: 0;
+}
+
+.assistant-notes p:not(.assistant-section-label) {
+  display: flex;
+  gap: 7px;
+  margin: 0;
+  color: var(--body-ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.assistant-notes svg {
+  flex: none;
+  margin-top: 2px;
+  color: color-mix(in oklab, var(--yellow) 68%, var(--ink));
+}
+
+.assistant-note {
+  display: flex;
+  gap: 7px;
+  margin: 10px 0 0;
+  color: var(--muted-ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.assistant-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.assistant-note-warn {
+  color: var(--body-ink);
+}
+
+.assistant-note-warn svg {
+  color: color-mix(in oklab, var(--yellow) 68%, var(--ink));
+}
+
+.assistant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.assistant-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in oklab, var(--yellow) 65%, var(--grid));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--yellow) 18%, var(--surface));
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color .16s ease-out, transform .16s ease-out;
+}
+
+.assistant-action:hover {
+  background: color-mix(in oklab, var(--yellow) 30%, var(--surface));
+  transform: translateY(-1px);
+}
+
+.assistant-verified {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 14px 0 0;
+  color: var(--muted-ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.assistant-verified svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--coral-ink);
+}
+
+.assistant-foot {
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--grid);
+  color: var(--muted-ink);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.assistant-loading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 2px 2px;
+}
+
+.assistant-loading > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--coral-ink);
+}
+
+.assistant-loading strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.assistant-loading span {
+  display: block;
+  margin-top: 3px;
+  color: var(--body-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.assistant-spin {
+  animation: assistant-spin 1s linear infinite;
+}
+
+@keyframes assistant-spin {
+  to { transform: rotate(360deg); }
+}
+
+.assistant-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 2px 2px;
+}
+
+.assistant-error > svg {
+  flex: none;
+  margin-top: 2px;
+  color: color-mix(in oklab, var(--yellow) 72%, var(--ink));
+}
+
+.assistant-error > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.assistant-error strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.assistant-error p {
+  margin: 4px 0 0;
+  color: var(--body-ink);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.assistant-hint {
+  color: var(--muted-ink) !important;
+  font-size: 12px !important;
+}
+
+.assistant-retry {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--grid);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  transition: border-color .16s ease-out, background-color .16s ease-out;
+}
+
+.assistant-retry:hover {
+  border-color: var(--coral-ink);
+  background: color-mix(in oklab, var(--coral) 10%, var(--paper));
+}
+
+@media (max-width: 560px) {
+  .assistant-panel {
+    margin-top: 10px;
+    padding: 13px;
+    border-radius: 15px;
+  }
+
+  .assistant-error {
+    flex-wrap: wrap;
+  }
+
+  .assistant-retry {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .assistant-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .assistant-action {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-panel {
+    animation: none;
+  }
+
+  .assistant-spin {
+    animation: none;
+  }
+
+  .assistant-source,
+  .assistant-action {
+    transition: none;
+  }
+
+  .assistant-source:hover,
+  .assistant-action:hover {
+    transform: none;
+  }
+}
+
+/* Ссылка «Открыть локальный калькулятор» в пустом состоянии SmartSearch
+   (Home.css вне зоны §6; стиль подключается вместе с панелью помощника). */
+.smart-search-calc {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in oklab, var(--yellow) 62%, var(--grid));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--yellow) 16%, var(--surface));
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color .16s ease-out, transform .16s ease-out;
+}
+
+.smart-search-calc:hover {
+  background: color-mix(in oklab, var(--yellow) 28%, var(--surface));
+  transform: translateY(-1px);
+}
+
+.smart-search-calc:focus-visible {
+  outline: 2px solid var(--coral-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smart-search-calc,
+  .smart-search-calc:hover {
+    transition: none;
+    transform: none;
+  }
+}

@@ -1,29 +1,102 @@
-import { useMemo, useState } from 'react'
-import { ArrowRight, BookOpen, Clock3, Network, Search, X } from 'lucide-react'
-import { Link } from 'react-router'
-import { articles } from '../data/articles'
+import { Search, X } from 'lucide-react'
+import { useSearchParams } from 'react-router'
+import { ArticleCard } from '../components/ArticleCards'
 import { PageIntro } from '../components/PageIntro'
+import { articles } from '../data/articles'
+import {
+  getArticleKnowledge,
+  getPopulatedSections,
+  getSectionArticles,
+  getSectionTopics,
+  type KnowledgeSectionId,
+} from '../data/knowledge'
 
-const categories = ['Все', 'Основы', 'Практика', 'Инженерия'] as const
+const legacyCategories = ['Основы', 'Практика', 'Инженерия'] as const
+
+function matchesQuery(slug: string, query: string) {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) return true
+  const article = articles.find(item => item.slug === slug)
+  if (!article) return false
+  const knowledge = getArticleKnowledge(article.slug)
+  const haystack = [
+    article.title, article.shortTitle, article.description, article.intro,
+    article.category, article.level,
+    ...(knowledge?.topics ?? []),
+  ].join(' ').toLowerCase()
+  return haystack.includes(normalized)
+}
 
 export default function GuidesPage() {
-  const [category, setCategory] = useState<(typeof categories)[number]>('Все')
-  const [query, setQuery] = useState('')
-  const filtered = useMemo(() => articles.filter(article => (category === 'Все' || article.category === category) && (!query.trim() || `${article.title} ${article.description}`.toLowerCase().includes(query.trim().toLowerCase()))), [category, query])
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
+  const rawSection = params.get('section') ?? ''
+  const rawTopic = params.get('topic') ?? ''
+  const rawCategory = params.get('category') ?? ''
+
+  const sectionOptions = getPopulatedSections().filter(section => getSectionArticles(section.id).length > 0)
+  const activeSection = sectionOptions.some(section => section.id === rawSection) ? rawSection as KnowledgeSectionId : ''
+  const activeCategory = legacyCategories.includes(rawCategory as (typeof legacyCategories)[number]) ? rawCategory : ''
+  const topicOptions = activeSection ? getSectionTopics(activeSection) : [...new Set(sectionOptions.flatMap(section => getSectionTopics(section.id)))]
+  const activeTopic = topicOptions.includes(rawTopic) ? rawTopic : ''
+
+  // Список статей маленький (11 записей), поэтому фильтруем без ручного useMemo:
+  // React Compiler сам кэширует вычисление, а ручная мемоизация конфликтовала
+  // с импортированным массивом articles (lint: preserve-manual-memoization).
+  const filtered = articles.filter(article => {
+    const knowledge = getArticleKnowledge(article.slug)
+    if (activeSection && !knowledge?.sections.includes(activeSection)) return false
+    if (activeTopic && !knowledge?.topics.includes(activeTopic)) return false
+    if (activeCategory && article.category !== activeCategory) return false
+    return matchesQuery(article.slug, query)
+  })
+
+  const update = (next: { q?: string; section?: string; topic?: string; category?: string }) => {
+    const nextParams = new URLSearchParams()
+    const q = next.q ?? query
+    const section = next.section ?? activeSection
+    const topic = next.topic ?? activeTopic
+    const category = next.category ?? activeCategory
+    if (q.trim()) nextParams.set('q', q)
+    if (section) nextParams.set('section', section)
+    if (topic) nextParams.set('topic', topic)
+    if (category) nextParams.set('category', category)
+    setParams(nextParams, { replace: true })
+  }
+
+  const reset = () => setParams(new URLSearchParams(), { replace: true })
+  const hasFilters = Boolean(query || activeSection || activeTopic || activeCategory)
+
   return <>
-    <PageIntro eyebrow="Оригинальные материалы редакции" title="Статьи об ИИ и локальных моделях" description="Руководства по форматам весов, инструментам и инженерным практикам со ссылками на официальную документацию." />
+    <PageIntro
+      eyebrow="Оригинальные материалы редакции"
+      title="Статьи об ИИ и локальных моделях"
+      description="Единая библиотека руководств: выберите направление базы знаний или тему. Материалы связаны с разделами, словарём, инструментами и карточками моделей."
+    />
     <section className="guides-section section">
-      <div className="library-toolbar">
-        <div className="guide-categories" role="group" aria-label="Категория статей">{categories.map(item => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)} aria-pressed={category === item}>{item}</button>)}</div>
-        <label className="guide-search"><Search size={18} /><span className="sr-only">Поиск статей</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Найти тему…" />{query && <button onClick={() => setQuery('')} aria-label="Очистить поиск"><X size={16} /></button>}</label>
+      <div className="library-toolbar knowledge-library-toolbar">
+        <div className="guide-filter-groups">
+          <div className="guide-categories" role="group" aria-label="Раздел базы знаний">
+            <button type="button" className={!activeSection ? 'active' : ''} onClick={() => update({ section: '', topic: '', category: '' })} aria-pressed={!activeSection}>Все разделы</button>
+            {sectionOptions.map(section => <button type="button" key={section.id} className={activeSection === section.id ? 'active' : ''} onClick={() => update({ section: section.id, topic: '', category: '' })} aria-pressed={activeSection === section.id}>{section.title}</button>)}
+          </div>
+          {topicOptions.length > 0 && <div className="guide-categories guide-topics" role="group" aria-label="Темы статей">
+            <button type="button" className={!activeTopic ? 'active' : ''} onClick={() => update({ topic: '' })} aria-pressed={!activeTopic}>Все темы</button>
+            {topicOptions.map(topic => <button type="button" key={topic} className={activeTopic === topic ? 'active' : ''} onClick={() => update({ topic })} aria-pressed={activeTopic === topic}>{topic}</button>)}
+          </div>}
+        </div>
+        <label className="guide-search"><Search size={18} aria-hidden="true" /><span className="sr-only">Поиск статей</span><input value={query} onChange={event => update({ q: event.target.value })} placeholder="Найти тему…" />{query && <button type="button" onClick={() => update({ q: '' })} aria-label="Очистить поиск"><X size={16} /></button>}</label>
       </div>
-      <p className="library-count" aria-live="polite">{filtered.length} из {articles.length} материалов</p>
-      {filtered.length ? <div className="guide-grid">{filtered.map((article) => <Link to={`/learn/articles/${article.slug}`} className="guide-card" key={article.slug}>
-        {article.image && <div className="guide-card-media"><img src={article.image} alt={article.imageAlt ?? article.shortTitle} loading="lazy" decoding="async" /></div>}
-        <div className="guide-card-top"><span>{String(articles.indexOf(article) + 1).padStart(2, '0')}</span>{article.demo ? <Network size={23} /> : <BookOpen size={23} />}</div>
-        <div><span className="mini-label">{article.category} • {article.level}</span><h2>{article.shortTitle}</h2><p>{article.description}</p></div>
-        <div className="guide-card-meta"><span><Clock3 size={14} /> {article.readingTime} мин</span>{article.demo && <span>Интерактив</span>}<strong>Читать <ArrowRight size={17} /></strong></div>
-      </Link>)}</div> : <div className="empty-state"><strong>Такой темы пока нет</strong><p>Сбросьте фильтры или попробуйте более общий запрос.</p><button className="outline-button" onClick={() => { setQuery(''); setCategory('Все') }}>Показать все статьи</button></div>}
+      <div className="library-status-row">
+        <p className="library-count" aria-live="polite">{filtered.length} из {articles.length} материалов</p>
+        {activeCategory && <span className="library-legacy-note">Категория: {activeCategory}</span>}
+        {hasFilters && <button type="button" className="library-reset" onClick={reset}>Сбросить фильтры</button>}
+      </div>
+      {filtered.length ? <div className="guide-grid">{filtered.map(article => <ArticleCard key={article.slug} article={article} index={articles.indexOf(article)} />)}</div> : <div className="empty-state">
+        <strong>Такой темы пока нет</strong>
+        <p>Сбросьте фильтры или попробуйте более общий запрос.</p>
+        <button type="button" className="outline-button" onClick={reset}>Показать все статьи</button>
+      </div>}
     </section>
   </>
 }

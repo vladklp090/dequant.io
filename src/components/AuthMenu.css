@@ -1,0 +1,203 @@
+/* Меню входа dequant.io (§7): компактно в шапке, в стиле кнопок .icon-button. */
+
+.auth-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.auth-button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 0.16s ease-out, color 0.16s ease-out, border-color 0.16s ease-out;
+}
+
+.auth-button:hover,
+.auth-button[aria-expanded='true'] {
+  background: var(--yellow);
+  color: var(--accent-ink);
+}
+
+.auth-button:active {
+  transform: translateY(1px);
+}
+
+.auth-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 130px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.auth-user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-avatar {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--ink);
+  background: var(--surface);
+}
+
+.auth-avatar--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
+.auth-icon-button {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  transition: background-color 0.16s ease-out, color 0.16s ease-out;
+}
+
+.auth-icon-button:hover,
+.auth-icon-button[aria-expanded='true'] {
+  background: var(--yellow);
+  color: var(--accent-ink);
+}
+
+.auth-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 70;
+  min-width: 210px;
+  max-width: min(300px, calc(100vw - 24px));
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+.auth-popover-title {
+  padding: 6px 10px 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-ink);
+}
+
+.auth-menu-item {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.auth-menu-item:hover,
+.auth-menu-item:focus-visible {
+  background: var(--yellow);
+  color: var(--accent-ink);
+}
+
+.auth-menu-meta {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px 6px;
+  border-bottom: 1px solid var(--grid);
+  margin-bottom: 4px;
+}
+
+.auth-menu-name {
+  font-size: 13px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.auth-menu-email {
+  font-size: 11px;
+  color: var(--muted-ink);
+  overflow-wrap: anywhere;
+}
+
+.auth-menu-note {
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--muted-ink);
+}
+
+.auth-mobile-only {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .auth-desktop-only {
+    display: none !important;
+  }
+
+  .auth-icon-button.auth-mobile-only {
+    display: inline-flex;
+  }
+
+  .auth-popover.auth-mobile-only {
+    display: grid;
+  }
+
+  .auth-button {
+    min-height: 38px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+
+  .auth-caret {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .auth-button {
+    padding: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-button,
+  .auth-icon-button {
+    transition: none;
+  }
+}

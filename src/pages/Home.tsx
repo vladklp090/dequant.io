@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, AudioLines, BookOpen, Box, Braces, GraduationCap, Image, MessageSquare, ScanText, Video, Waves, Search } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, AudioLines, BookOpen, Box, Braces, Gauge, GraduationCap, HardDrive, Image, MessageSquare, ScanText, Video, Waves, Search } from 'lucide-react'
 import { Link } from 'react-router'
 import { Hero } from '../components/Hero'
 import { ModelLogo } from '../components/ModelLogo'
@@ -43,6 +43,21 @@ export default function Home() {
             <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         )}
+      </div>
+    </section>
+
+    <section className="landing-shell landing-section landing-local" aria-labelledby="landing-local">
+      <div className="landing-local-card">
+        <div>
+          <p className="kicker">Локальный запуск</p>
+          <h2 id="landing-local">Проверьте память и формат до скачивания</h2>
+          <p>Требования к памяти, квантование и форматы GGUF или safetensors — до выбора программы запуска.</p>
+        </div>
+        <div className="landing-local-links">
+          <Link className="landing-inline" to="/calculator"><Gauge size={18} aria-hidden="true" /> Локальный калькулятор <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link className="landing-inline" to="/learn/local"><HardDrive size={18} aria-hidden="true" /> Локальный запуск <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link className="landing-inline" to="/learn/articles/local-model-formats">Форматы локальных моделей <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
       </div>
     </section>
 
