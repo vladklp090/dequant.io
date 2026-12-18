@@ -1,0 +1,43 @@
+DirectoryIndex index.html
+RewriteEngine On
+RewriteBase /
+
+# /api/* → PHP-прокси на API домашнего ПК (same-origin, без CORS/LNA).
+RewriteRule ^api/(.*)$ api-proxy.php [QSA,L]
+
+# SPA-разделы, совпадающие с каталогами preview-страниц: отдаём корневой index.html.
+# Без этого Apache попытается открыть каталог models/ или learn/ и отдаст 403/404.
+RewriteRule ^(?:models|learn|learn/articles)/?$ index.html [QSA,L]
+
+# Существующие файлы и каталоги (preview-страницы, assets, og, fonts, data) — как есть.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Остальные пути — SPA (hash-роутинг: /calculator, /news, /evidence, /donate, /learn/...).
+RewriteRule ^ index.html [L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|mjs|png|jpg|jpeg|webp|svg|ttf|woff2?)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(html|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "^(sw\.js|registerSW\.js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# proxy-config.php содержит секрет прокси — запрещаем прямое скачивание.
+<IfModule mod_authz_core.c>
+  <Files "proxy-config.php">
+    Require all denied
+  </Files>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  <Files "proxy-config.php">
+    Order allow,deny
+    Deny from all
+  </Files>
+</IfModule>

@@ -3,7 +3,7 @@
 > **Обновление 0.4.0 (19.12.2026).** После добавления настоящего калькулятора
 > Magnitude, локальной Qwen3.5 4B, превью моделей, шрифта JetBrains Mono,
 > переливания кнопок и оптимизаций производительности итоговые прогоны:
-> `npm test` — **196/196**; `npm run test:e2e` — **573/573**, 0 fail
+> `npm test` — **198/198**; `npm run test:e2e` — **573/573**, 0 fail
 > (home 48, search 70, catalog 85, card 56, compare 110, journey 51,
 > responsive 56, calculator 97; 53 PNG); `npm run test:e2e:server` — **20/20**
 > (fake OIDC, избранное, вкладка Magnitude + справочный расчёт через API,
@@ -12,9 +12,12 @@
 > (`modelCalled=true`, `route=generated`, 2.2–4.4 с).
 > Сборка: `dist/assets/index-Dh76EOEO.js` / `index--8A7iOux.css`;
 > 510 preview-страниц, sitemap 511 URL, 26 OG-картинок.
-> Сайт задеплоен на GitHub Pages (`https://vladklp090.github.io/dequant.io/`)
-> и доступен через Tailscale Funnel (`https://vladi.tail2e855a.ts.net/`);
-> DNS kubim.ru и Enforce HTTPS ожидают записей в reg.ru.
+> Основной домен — dequantlabs.ru (хостинг reg.ru: статика + PHP-прокси
+> `/api/*` на Tailscale Funnel); kubim.ru больше не используется. На момент
+> записи dequantlabs.ru ещё не резолвится, выкладка ожидает FTP/SSH;
+> PHP-прокси проверен локально (portable PHP 8.4 → Node API и реальный Funnel).
+> Резервная статика — GitHub Pages (`https://vladklp090.github.io/dequant.io/`),
+> прямой запасной вход — `https://vladi.tail2e855a.ts.net/`.
 > Разделы ниже относятся к прогону 0.3.0 (коммит `e9b222e`) и сохранены как
 > история; актуальные числа — в этом блоке и в README.
 

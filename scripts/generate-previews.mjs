@@ -12,7 +12,7 @@
 // Флаги:
 //   --dist-dir <path>   каталог сборки (по умолчанию dist рядом со скриптом);
 //   --site-url <url>    публичный URL (иначе VITE_SITE_URL / SITE_URL из env/.env;
-//                       по умолчанию https://kubim.ru);
+//                       по умолчанию https://dequantlabs.ru);
 //   --no-images         не использовать индивидуальные OG-картинки (только og-cover.png);
 //   --force-images      перегенерировать 26 OG-карточек через Chrome, даже если файлы есть;
 //   --chrome-path <exe> путь к Chrome (иначе CHROME_PATH / стандартные пути);
@@ -35,7 +35,7 @@ const HELP = `Генератор preview-страниц dequant.io
 
 Флаги:
   --dist-dir <path>   каталог собранного dist (по умолчанию ${resolve(APP_ROOT, 'dist')})
-  --site-url <url>    публичный URL сайта (иначе VITE_SITE_URL/SITE_URL из env/.env; по умолчанию https://kubim.ru)
+  --site-url <url>    публичный URL сайта (иначе VITE_SITE_URL/SITE_URL из env/.env; по умолчанию https://dequantlabs.ru)
   --no-images         только общая og-cover.png (без индивидуальных OG-карточек)
   --force-images      перегенерировать 26 индивидуальных OG-карточек (15 моделей + 11 статей) через headless Chrome
   --chrome-path <exe> путь к Chrome (иначе CHROME_PATH или стандартные пути)

@@ -37,7 +37,7 @@ import {
 } from '../previews.ts'
 
 const APP_ROOT = process.cwd()
-const SITE = 'https://kubim.ru'
+const SITE = 'https://dequantlabs.ru'
 const EXPECTED = { editorial: 15, online: 484, articles: 11, total: 510, sitemapUrls: 511 }
 const OG_COVER = `${SITE}/og-cover.png`
 const noop = (): void => {}
@@ -302,7 +302,7 @@ test('редакционная модель /models/openai-astra/: title, descri
   const page = pageByPath(result.pages, 'models/openai-astra/index.html')
   const html = readFileSync(page.outputFile, 'utf8')
   assert.equal(page.kind, 'editorial')
-  assert.equal(page.canonicalUrl, 'https://kubim.ru/models/openai-astra/')
+  assert.equal(page.canonicalUrl, 'https://dequantlabs.ru/models/openai-astra/')
   assert.equal(titleOf(html), 'GPT-6.2 Astra — dequant.io')
   assert.equal(metaContent(html, 'og:title'), 'GPT-6.2 Astra — dequant.io')
   assert.equal(metaContent(html, 'twitter:title'), 'GPT-6.2 Astra — dequant.io')
@@ -310,12 +310,12 @@ test('редакционная модель /models/openai-astra/: title, descri
   assert.equal(metaContent(html, 'og:locale'), 'ru_RU')
   assert.equal(metaContent(html, 'og:site_name'), 'dequant.io')
   assert.equal(metaContent(html, 'twitter:card'), 'summary_large_image')
-  assert.equal(canonicalOf(html), 'https://kubim.ru/models/openai-astra/')
-  assert.equal(metaContent(html, 'og:url'), 'https://kubim.ru/models/openai-astra/')
+  assert.equal(canonicalOf(html), 'https://dequantlabs.ru/models/openai-astra/')
+  assert.equal(metaContent(html, 'og:url'), 'https://dequantlabs.ru/models/openai-astra/')
   assert.equal(metaContent(html, 'og:image:width'), '1200')
   assert.equal(metaContent(html, 'og:image:height'), '630')
   if (page.imageVariant === 'individual') {
-    assert.equal(metaContent(html, 'og:image'), 'https://kubim.ru/og/models/openai-astra.png')
+    assert.equal(metaContent(html, 'og:image'), 'https://dequantlabs.ru/og/models/openai-astra.png')
     assert.ok((metaContent(html, 'og:image:alt') ?? '').includes('GPT-6.2 Astra'))
   } else {
     assert.equal(metaContent(html, 'og:image'), OG_COVER)
@@ -347,7 +347,7 @@ test('онлайн-модель: путь в нижнем регистре, за
   const html = readFileSync(page.outputFile, 'utf8')
   assert.equal(page.kind, 'online')
   assert.equal(page.id, 'moonshotai/Kimi-K3.1-Pro')
-  assert.equal(page.canonicalUrl, 'https://kubim.ru/models/online/moonshotai/kimi-k3.1-pro/')
+  assert.equal(page.canonicalUrl, 'https://dequantlabs.ru/models/online/moonshotai/kimi-k3.1-pro/')
   assert.equal(titleOf(html), 'moonshotai/Kimi-K3.1-Pro — dequant.io')
   assert.equal(
     metaContent(html, 'description'),
@@ -379,16 +379,16 @@ test('статья /learn/articles/local-model-formats/: title, description, can
   const html = readFileSync(page.outputFile, 'utf8')
   const article = readArticle('local-model-formats')
   assert.equal(page.kind, 'article')
-  assert.equal(page.canonicalUrl, 'https://kubim.ru/learn/articles/local-model-formats/')
+  assert.equal(page.canonicalUrl, 'https://dequantlabs.ru/learn/articles/local-model-formats/')
   assert.equal(titleOf(html), `${article.shortTitle} — dequant.io`)
   assert.equal(metaContent(html, 'og:type'), 'article')
   assert.equal(metaContent(html, 'description'), article.description)
   assert.equal(metaContent(html, 'og:description'), article.description)
-  assert.equal(canonicalOf(html), 'https://kubim.ru/learn/articles/local-model-formats/')
+  assert.equal(canonicalOf(html), 'https://dequantlabs.ru/learn/articles/local-model-formats/')
   assert.equal(redirectOf(html), '/#/learn/articles/local-model-formats')
   assert.match(html, /<noscript>[\s\S]*<a href="\/#\/learn\/articles\/local-model-formats">/)
   if (page.imageVariant === 'individual') {
-    assert.equal(metaContent(html, 'og:image'), 'https://kubim.ru/og/articles/local-model-formats.png')
+    assert.equal(metaContent(html, 'og:image'), 'https://dequantlabs.ru/og/articles/local-model-formats.png')
     assert.ok((metaContent(html, 'og:image:alt') ?? '').includes(article.shortTitle))
   } else {
     assert.equal(metaContent(html, 'og:image'), OG_COVER)
@@ -463,7 +463,7 @@ test('sitemap.xml: главная + 510 preview-URL, без hash-дублей, c
   assert.equal(locs.length, EXPECTED.sitemapUrls)
   assert.equal(result.sitemap.urls, EXPECTED.sitemapUrls)
   assert.deepEqual(locs, result.sitemap.locs)
-  assert.equal(locs[0], 'https://kubim.ru/')
+  assert.equal(locs[0], 'https://dequantlabs.ru/')
   assert.equal(new Set(locs).size, locs.length, 'loc уникальны')
   assert.equal(locs.some(loc => loc.includes('#')), false, 'hash-маршруты не попадают в sitemap')
   const previewLocs = locs.slice(1)
@@ -487,7 +487,7 @@ test('robots.txt: Allow, Disallow /api/, абсолютный Sitemap и поя�
   assert.match(robots, /^User-agent: \*$/m)
   assert.match(robots, /^Allow: \/$/m)
   assert.match(robots, /^Disallow: \/api\/$/m)
-  assert.match(robots, /^Sitemap: https:\/\/kubim\.ru\/sitemap\.xml$/m)
+  assert.match(robots, /^Sitemap: https:\/\/dequantlabs\.ru\/sitemap\.xml$/m)
   assert.equal(robots.includes('__SITE_URL__'), false)
   assert.equal(/Disallow:.*#/m.test(robots), false, 'hash-дубли не блокируются через robots (их закрывает canonical)')
 })
@@ -561,20 +561,20 @@ test('formatDateRu / isoDate / isoDateFromRu / escapeHtml / jsStringLiteral', ()
 // 5. normalizeSiteUrl / подпапка (base path)
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('normalizeSiteUrl и resolveSiteUrl: дефолт kubim.ru, слэши, подпапка, ошибки', () => {
-  assert.equal(DEFAULT_SITE_URL, 'https://kubim.ru')
-  assert.deepEqual(normalizeSiteUrl(undefined), { siteUrl: 'https://kubim.ru', origin: 'https://kubim.ru', basePath: '' })
-  assert.deepEqual(normalizeSiteUrl('https://kubim.ru/'), { siteUrl: 'https://kubim.ru', origin: 'https://kubim.ru', basePath: '' })
-  assert.deepEqual(normalizeSiteUrl('https://kubim.ru//'), { siteUrl: 'https://kubim.ru', origin: 'https://kubim.ru', basePath: '' })
+test('normalizeSiteUrl и resolveSiteUrl: дефолт dequantlabs.ru, слэши, подпапка, ошибки', () => {
+  assert.equal(DEFAULT_SITE_URL, 'https://dequantlabs.ru')
+  assert.deepEqual(normalizeSiteUrl(undefined), { siteUrl: 'https://dequantlabs.ru', origin: 'https://dequantlabs.ru', basePath: '' })
+  assert.deepEqual(normalizeSiteUrl('https://dequantlabs.ru/'), { siteUrl: 'https://dequantlabs.ru', origin: 'https://dequantlabs.ru', basePath: '' })
+  assert.deepEqual(normalizeSiteUrl('https://dequantlabs.ru//'), { siteUrl: 'https://dequantlabs.ru', origin: 'https://dequantlabs.ru', basePath: '' })
   assert.deepEqual(normalizeSiteUrl('https://example.org/dequant/'), { siteUrl: 'https://example.org/dequant', origin: 'https://example.org', basePath: '/dequant' })
-  assert.equal(resolveSiteUrl({}), 'https://kubim.ru')
-  assert.equal(resolveSiteUrl({ VITE_SITE_URL: 'https://kubim.ru/' }), 'https://kubim.ru/')
+  assert.equal(resolveSiteUrl({}), 'https://dequantlabs.ru')
+  assert.equal(resolveSiteUrl({ VITE_SITE_URL: 'https://dequantlabs.ru/' }), 'https://dequantlabs.ru/')
   assert.equal(resolveSiteUrl({ SITE_URL: 'https://site.example' }), 'https://site.example')
   assert.equal(resolveSiteUrl({ VITE_SITE_URL: 'https://a.example', SITE_URL: 'https://b.example' }), 'https://a.example')
-  assert.throws(() => normalizeSiteUrl('kubim.ru'), /Некорректный siteUrl/)
-  assert.throws(() => normalizeSiteUrl('ftp://kubim.ru'), /http/)
-  assert.throws(() => normalizeSiteUrl('https://kubim.ru/?x=1'), /query/)
-  assert.throws(() => normalizeSiteUrl('https://kubim.ru/#/models'), /hash/)
+  assert.throws(() => normalizeSiteUrl('dequantlabs.ru'), /Некорректный siteUrl/)
+  assert.throws(() => normalizeSiteUrl('ftp://dequantlabs.ru'), /http/)
+  assert.throws(() => normalizeSiteUrl('https://dequantlabs.ru/?x=1'), /query/)
+  assert.throws(() => normalizeSiteUrl('https://dequantlabs.ru/#/models'), /hash/)
 })
 
 test('подпапка сайта: canonical, og:image, редирект, sitemap и robots учитывают base path', async () => {
@@ -1036,7 +1036,7 @@ test('статический сервер: preview HTML вместо SPA-fallbac
     const robots = await fetch(`${server.baseUrl}/robots.txt`)
     assert.equal(robots.status, 200)
     assert.match(robots.headers.get('content-type') ?? '', /text\/plain/)
-    assert.ok((await robots.text()).includes('Sitemap: https://kubim.ru/sitemap.xml'))
+    assert.ok((await robots.text()).includes('Sitemap: https://dequantlabs.ru/sitemap.xml'))
   } finally {
     await server.close()
   }

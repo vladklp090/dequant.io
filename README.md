@@ -1,6 +1,6 @@
 # dequant.io
 
-Интерактивный сайт-энциклопедия в мире нейросетей и искусственного интеллекта: единый каталог моделей, редакционный рейтинг и сравнение до трёх моделей, новости, база знаний со статьями и словарём, настоящий калькулятор памяти на Magnitude, локальный помощник на Qwen через Magnitude и обновляемый онлайн-срез Hugging Face. Сайт готов к работе на домене **kubim.ru**: статика публикуется на GitHub Pages, API — на ПК владельца через Tailscale Funnel; до обновления DNS доступны `https://vladklp090.github.io/dequant.io/` и `https://vladi.tail2e855a.ts.net/`.
+Интерактивный сайт-энциклопедия в мире нейросетей и искусственного интеллекта: единый каталог моделей, редакционный рейтинг и сравнение до трёх моделей, новости, база знаний со статьями и словарём, настоящий калькулятор памяти на Magnitude, локальный помощник на Qwen через Magnitude и обновляемый онлайн-срез Hugging Face. Сайт работает на домене **dequantlabs.ru**: статика и PHP-прокси `/api/*` — на хостинге reg.ru, API (Magnitude + Qwen) — на ПК владельца через Tailscale Funnel; резервная статика — GitHub Pages (`vladklp090.github.io/dequant.io`).
 
 Сайт остаётся статическим SPA на Vite + React + TypeScript с hash-роутингом (`HashRouter`), поэтому `dist/` можно разместить на любом статическом хостинге без серверного кода. Дополнительно в репозитории есть локальный сервер на Node.js (`server/`): он отдаёт ту же статику и API для локального калькулятора, помощника в поиске, входа через OpenID Connect и синхронизации избранного. Без запущенного сервера сайт работает как раньше: калькулятор считает справочную оценку в браузере, помощник выключен, вход скрыт, избранное хранится в `localStorage`.
 
@@ -145,10 +145,10 @@ npm run server
 
 ### §9. Превью ссылок
 
-- **Общее превью:** `title` «dequant.io — подбор и сравнение нейросетей», description, canonical, Open Graph и Twitter Card в исходном HTML без JavaScript; базовый домен — `VITE_SITE_URL=https://kubim.ru`; фирменная `og-cover.png` 1200×630.
+- **Общее превью:** `title` «dequant.io — подбор и сравнение нейросетей», description, canonical, Open Graph и Twitter Card в исходном HTML без JavaScript; базовый домен — `VITE_SITE_URL=https://dequantlabs.ru`; фирменная `og-cover.png` 1200×630.
 - **Индивидуальные превью включены:** `npm run build` генерирует **510 статических страниц** — 15 редакционных моделей (`/models/<id>/`), 484 онлайн-модели (`/models/online/<owner>/<repo>/`, регистр не важен), 11 статей (`/learn/articles/<slug>/`), с `title`, `description`, `canonical`, `og:*`, `twitter:*` и редиректом на рабочий hash-маршрут (`/#/models?model=...`, `/#/learn/articles/...`), плюс `<noscript>`-подсказка. Пути работают со слэшем и без, на GitHub Pages и на локальном сервере (резолвер `server/previews.ts` вызывается до `looksLikeAsset`, чтобы точки в именах вроде `kimi-k3.1-pro` не давали 404).
 - **Картинки:** 26 индивидуальных OG-карточек 1200×630 в `public/og/{models,articles}/` (генерируются шаблоном `scripts/preview-template/` через headless Chrome; при отсутствии Chrome/`--no-images` используется `og-cover.png`), для 484 онлайн-моделей — `og-cover.png`.
-- **SEO:** `sitemap.xml` (511 URL: главная + 510 preview; hash-разделы не дублируются) и `robots.txt` с `Sitemap` и `Disallow: /api/`; `canonical` ведёт на реальные пути `https://kubim.ru/...`.
+- **SEO:** `sitemap.xml` (511 URL: главная + 510 preview; hash-разделы не дублируются) и `robots.txt` с `Sitemap` и `Disallow: /api/`; `canonical` ведёт на реальные пути `https://dequantlabs.ru/...`.
 - **Старые ссылки:** hash-маршруты (`/#/models?model=...`), редиректы `/local`, `/guides`, `/guides/:slug` и прямые `/learn/articles/:slug` работают; `/models` и `/learn/articles` остаются SPA-fallback. Проверки: `server/tests/previews.test.ts` (24), `scripts/e2e/previews-check.mjs` (50/50), реальный сервер (`/models/openai-astra/`, `/learn/articles/local-model-formats/`, `/models/online/moonshotai/kimi-k3.1-pro/` — 200, `no-cache`, мета-теги).
 - **Не проверено:** реальная отправка в Telegram/WhatsApp/VK (мета-теги и картинки проверены по HTML/PNG), индексация Google/Яндекс, поведение установленного service worker с preview-путями.
 
@@ -171,7 +171,7 @@ npm run server
 | `POST /api/assistant/ask` | вопрос помощнику (`{query, ignored?}`), ответ/фолбэк/ошибки |
 | `/api/auth/*`, `/api/me/*` | OIDC-вход, сессия, избранное, профили оборудования |
 
-Безопасность: API отдаёт `Cache-Control: no-store`; статика — долгий `immutable`-кэш для `assets/`, `no-cache` для `index.html`/`sw.js` и preview-страниц; выход за пределы `dist/` запрещён (включая `..`, `\`, NUL, `%2e%2e` в preview-путях); JSON-тела ограничены; секреты (OIDC, ключ помощника) остаются на сервере. Статические маршруты без расширения получают SPA-fallback, отсутствующие ассеты — честный 404. CORS для `/api/*` разрешён только явным origin'ам из `CORS_ALLOWED_ORIGINS` (`https://kubim.ru`, `https://www.kubim.ru`, `https://vladklp090.github.io`) и **без cookies** (`Allow-Credentials` не выставляется): вход и избранное работают только same-origin.
+Безопасность: API отдаёт `Cache-Control: no-store`; статика — долгий `immutable`-кэш для `assets/`, `no-cache` для `index.html`/`sw.js` и preview-страниц; выход за пределы `dist/` запрещён (включая `..`, `\`, NUL, `%2e%2e` в preview-путях); JSON-тела ограничены; секреты (OIDC, ключ помощника) остаются на сервере. Статические маршруты без расширения получают SPA-fallback, отсутствующие ассеты — честный 404. На dequantlabs.ru браузер ходит только на `/api/*` своего домена: PHP-прокси пересылает запрос на Funnel, поэтому CORS и блокировка локальной сети не задействованы. Прямые кросс-доменные запросы к Funnel разрешены только origin'ам из `CORS_ALLOWED_ORIGINS` (`https://dequantlabs.ru`, `https://www.dequantlabs.ru`, `https://vladklp090.github.io`) и **без cookies**; `X-Forwarded-For` принимается только с секретом `API_PROXY_SECRET`.
 
 ### Локальная сеть
 
@@ -183,7 +183,7 @@ New-NetFirewallRule -DisplayName "dequant.io 3030" -Direction Inbound -Protocol 
 
 Адрес для входа с другого устройства — `http://<IP-этого-компьютера>:3030`. Для OIDC-входа через Google укажите в настройках OAuth-клиента redirect URI `<AUTH_BASE_URL>/api/auth/callback/google`, где `AUTH_BASE_URL` совпадает с адресом, по которому открыт сайт.
 
-Публичный доступ с ПК: `tailscale funnel --bg 3030` поднимает HTTPS `https://<машина>.<tailnet>.ts.net/` (в этой среде — `https://vladi.tail2e855a.ts.net/`), проксируя локальный сервер со всеми API. Это временный/технический адрес для API и проверок; домен kubim.ru — ниже.
+Публичный доступ с ПК: `tailscale funnel --bg 3030` поднимает HTTPS `https://<машина>.<tailnet>.ts.net/` (в этой среде — `https://vladi.tail2e855a.ts.net/`), проксируя локальный сервер со всеми API. Это временный/технический адрес для API и проверок; домен dequantlabs.ru — ниже.
 
 ## Переменные окружения
 
@@ -191,9 +191,10 @@ New-NetFirewallRule -DisplayName "dequant.io 3030" -Direction Inbound -Protocol 
 
 | Переменная | Назначение |
 | --- | --- |
-| `VITE_SITE_URL` | публичный базовый URL для canonical/OG/Twitter/sitemap/preview; для kubim.ru — `https://kubim.ru` |
-| `VITE_API_BASE` | базовый URL API для кросс-доменной сборки (GitHub Pages → `https://vladi.tail2e855a.ts.net`); локально пусто |
-| `CORS_ALLOWED_ORIGINS` | origin'ы для кросс-доменных запросов к `/api/*` (без cookies); по умолчанию kubim.ru, www.kubim.ru, vladklp090.github.io |
+| `VITE_SITE_URL` | публичный базовый URL для canonical/OG/Twitter/sitemap/preview; для dequantlabs.ru — `https://dequantlabs.ru` |
+| `VITE_API_BASE` | только для резервной кросс-доменной сборки (GitHub Pages → `https://vladi.tail2e855a.ts.net`); для dequantlabs.ru/PHP-прокси и локального сервера — пусто |
+| `CORS_ALLOWED_ORIGINS` | origin'ы для кросс-доменных запросов к `/api/*` (без cookies); по умолчанию dequantlabs.ru, www.dequantlabs.ru, vladklp090.github.io |
+| `API_PROXY_SECRET` | общий секрет PHP-прокси (`deploy/regru/proxy-config.php`): с ним сервер доверяет `X-Forwarded-For` и считает лимиты по IP посетителя |
 | `HOST`, `PORT` | адрес локального сервера (по умолчанию `127.0.0.1:3030`) |
 | `DEQUANT_DB_PATH` | файл локальной SQLite-БД (по умолчанию `.data/dequant.sqlite`) |
 | `AUTH_BASE_URL` | публичный адрес сервера для redirect URI OIDC |
@@ -214,8 +215,9 @@ New-NetFirewallRule -DisplayName "dequant.io 3030" -Direction Inbound -Protocol 
 - `server/` — локальный сервер: `lib/router.ts`, `app.ts`, `config.ts`, `calculator/` (включая `magnitude-local.ts`), `assistant/`, `db/`, `auth/`, `previews.ts`, `tests/`, `scripts/`.
 - `scripts/e2e/` — браузерный CDP-харнесс (`run.mjs`, `scenarios/*`, `lib/*`), серверная проверка `server-check.mjs`, проверка превью `previews-check.mjs`, `README.md`; отчёт последнего прогона — `scripts/e2e/REPORT.md` (артефакты не коммитятся); `scripts/refresh-online-models.mjs` — обновление снимка HF.
 - `scripts/generate-previews.mjs`, `scripts/preview-template/` — генератор 510 preview-страниц, 26 OG-карточек, sitemap и robots (описание — `scripts/preview-template/README.md`).
-- `public/` — логотипы, изображения статей, шрифты (Manrope + JetBrains Mono), data-файлы, `og-cover.png`, `og/{models,articles}/` (26 карточек), `CNAME` (`kubim.ru`).
-- `.github/workflows/deploy.yml` — сборка и публикация на GitHub Pages с `VITE_SITE_URL=https://kubim.ru` и `VITE_API_BASE=https://vladi.tail2e855a.ts.net`.
+- `public/` — логотипы, изображения статей, шрифты (Manrope + JetBrains Mono), data-файлы, `og-cover.png`, `og/{models,articles}/` (26 карточек).
+- `deploy/regru/` — `api-proxy.php`, `.htaccess`, `cacert.pem`, `proxy-config.example.php`, `README.md`; `scripts/build-regru-bundle.mjs` (`npm run deploy:regru`) собирает готовый к загрузке каталог `.tmp/regru-upload/`.
+- `.github/workflows/deploy.yml` — резервная публикация статики на GitHub Pages (`VITE_SITE_URL=https://dequantlabs.ru`, `VITE_API_BASE=https://vladi.tail2e855a.ts.net`).
 - `CHANGELOG.md` — патч-ноуты по версиям.
 
 ## Проверка
@@ -224,10 +226,11 @@ New-NetFirewallRule -DisplayName "dequant.io 3030" -Direction Inbound -Protocol 
 
 | Проверка | Команда | Результат |
 | --- | --- | --- |
-| Серверные тесты | `npm test` | **196/196 pass**, 0 fail (6 наборов, ~13 с): прежние 126 + настоящий калькулятор Magnitude **41** (разбор hardware/recommend/show, Fits/DoesNotFit/Unsupported, GPU-пресеты, кэш, таймаут/ошибка CLI, API-эндпоинты, неизменность старых, smoke на реальном `models show`), preview-страницы **24** (510 страниц, мета, canonical, redirect, sitemap/robots, безопасность имён, Chrome-рендер OG), сжатие **5** (br/gzip, Vary, HEAD, identity-fallback, LRU) |
+| Серверные тесты | `npm test` | **198/198 pass**, 0 fail (6 наборов, ~15 с): прежние 126 + настоящий калькулятор Magnitude **41** (разбор hardware/recommend/show, Fits/DoesNotFit/Unsupported, GPU-пресеты, кэш, таймаут/ошибка CLI, API-эндпоинты, неизменность старых, smoke на реальном `models show`), preview-страницы **24** (510 страниц, мета, canonical, redirect, sitemap/robots, безопасность имён, Chrome-рендер OG), сжатие **5**, доверие `X-Forwarded-For` только с секретом прокси **2** |
 | Браузерный E2E (статика) | `npm run test:e2e` | **573/573 pass**, 0 fail: home 48, search 70, catalog 85, card 56, compare 110, journey 51, responsive 56, **calculator 97** (обе вкладки, fallback без API, 360/768/1440, обе темы); Chrome 159 headless; 53 PNG + `last-run.json` в `scripts/e2e/artifacts/` |
 | Браузерный E2E (сервер) | `npm run test:e2e:server` | **20/20 pass**: fake OIDC (вход/лайк/синхронизация/выход/401/localStorage), калькулятор (вкладка Magnitude 0.3.28 доступна, показана видеокарта этого ПК, справочный расчёт через API: `dequant-reference · не Magnitude`, «на сервере», скорость не выводится, «Недостаточно данных» без VRAM/RAM), помощник на stub |
 | Превью | `node --experimental-strip-types scripts/e2e/previews-check.mjs` | **50/50**: корень и подпапка, HTTP без JS (мета-теги), реальные PNG 1200×630, редирект preview → hash, старые hash-ссылки, каталог, no-JS-подсказка |
+| PHP-прокси (локально, portable PHP 8.4) | `php -S … api-proxy.php` → `http://127.0.0.1:3030` и → `https://vladi.tail2e855a.ts.net` | **OK**: `/api/health` 200, `/api/assistant/status` 200, `/api/calculator/magnitude/overview` 200 (реальный Magnitude), `POST /api/assistant/ask` → живая Qwen3.5 4B (`modelCalled=true`, 2.1 с), не-`/api` путь → 404; HTTPS к Funnel с `cacert.pem`; BOM в конфиге не допускается |
 | Сборка и типы | `npm run build` | `tsc -b` без ошибок + Vite + preview-генератор: **510** страниц, sitemap **511** URL, **26** OG-картинок; итог `dist/assets/index-Dh76EOEO.js` / `index--8A7iOux.css`; JS 1.47 МБ → 425 КБ gzip / ~371 КБ br |
 | Линт | `npm run lint` | 0 ошибок, 0 предупреждений (ESLint по `src/`, `server/`, `scripts/`) |
 | Оценка помощника | `npm run assistant:eval` + живой Qwen | stub: **16/16**, avg 29 мс / p95 187 мс, промпт avg 6388 / max 7820; **живой Qwen3.5 4B через Magnitude**: вопрос про код → `modelCalled=true`, `route=generated`, валидный JSON, рекомендации `anthropic-fable` + `openai-astra`, 2.2–4.4 с, `testProvider=false` |
@@ -239,40 +242,50 @@ New-NetFirewallRule -DisplayName "dequant.io 3030" -Direction Inbound -Protocol 
 
 - **Magnitude:** используется установленный Magnitude 0.3.28 (Desktop/CLI, готовые бинарники; исходники не собирались — Rust-тулчейна в среде нет). Реальный расчёт доступен только для этого ПК и только для поддерживаемых архитектур; скорость — оценка Magnitude по измерениям, а не замер генерации. Для другой видеокарты/CPU показывается справочная оценка `dequant-reference`, скорость для неё не оценивается. Под Node 22 CLI Magnitude не видит сервис — нужен Node 24+.
 - **Qwen:** `qwen3.safetensors` (Qwen3-0.6B, 28 слоёв, hidden 1024, BF16) в Magnitude 0.3.28 не запускается — архитектура `qwen3` не поддерживается, а формат требует GGUF/токенизатор. Файл не изменялся. Вместо него скачана и работает **Qwen3.5 4B** (Q5_K_M, 16K контекст, `reasoning_effort=none`); живой ответ проверен, полный 16-кейсовый eval на живой модели не прогонялся. Для загрузки 4B нужно ~5 ГБ свободной VRAM: при открытом ComfyUI/браузере возможен `memory_shortage` (тогда помощник возвращает обычный поиск). Модель 2B Q6_K скачивалась как запасной вариант, но в итоге не установлена.
-- **Помощник:** в репозитории по умолчанию выключен; на этом ПК включён через локальный `.env` (в git не попадает). На GitHub Pages API помощника/калькулятора идёт на ПК владельца через Tailscale Funnel: если ПК выключен/не в сети, сайт продолжает работать, помощник показывает fallback, справочный калькулятор считает в браузере.
-- **Вход и избранное:** на GitHub Pages (kubim.ru) серверный вход и синхронизация избранного недоступны (работают только same-origin; гостевые сценарии и localStorage — работают). Реальные Google/OIDC-провайдеры не проверялись без секретов: проверен полный OIDC-поток с локальным fake-провайдером. Пока провайдеры не настроены, кнопок входа нет.
+- **Помощник:** в репозитории по умолчанию выключен; на этом ПК включён через локальный `.env` (в git не попадает). На dequantlabs.ru `/api/*` идёт через PHP-прокси на ПК владельца (Tailscale Funnel): если ПК выключен/не в сети, сайт продолжает работать, помощник показывает fallback, справочный калькулятор считает в браузере, прокси возвращает 502/504. Резервная статика на GitHub Pages (если используется) вызывает Funnel напрямую через CORS.
+- **Вход и избранное:** на dequantlabs.ru PHP-прокси сохраняет same-origin для `/api/*`, поэтому cookie-сессия и синхронизация избранного технически могут работать; реальные Google/OIDC-провайдеры не настроены и не проверялись без секретов (проверен полный OIDC-поток с локальным fake-провайдером). Пока провайдеры не настроены, кнопок входа нет; гостевые сценарии и localStorage работают. На резервном GitHub Pages серверный вход недоступен.
 - Онлайн-срез Hugging Face не содержит лицензий, языков, требований к памяти, стоимости и признака диаризации; сайт показывает «Нет данных» и не домысливает. Бенчмарки онлайн-среза не подтверждены Hub и требуют явного opt-in.
 - Часть групп фильтров из §2 (язык, стоимость и единица тарифа, доступность из России и способы оплаты, лицензия и коммерческое использование, сложность, CPU/RAM/VRAM, языки/таймкоды/диаризация речи, разрешение/редактирование/референсы изображений, документы и вызов инструментов) не реализована, потому что этих структурированных данных нет в текущих источниках; по требованию «скрывай фильтры без данных» такие группы не выводятся, а карточки честно показывают «Нет данных». Онлайн-снимок не сохраняет language/license/tags из Hub — это возможное расширение источников, а не выдуманные значения.
 - В диалоге сравнения показана «Цена доступа» (тариф/подписка) и ссылка на первоисточник; цена API за токены выводится в раскрытой карточке и таблице рейтинга, но не отдельной строкой сравнения — это осознанное ограничение объёма строк (16 строк, проверяются e2e).
 - Индивидуальные превью включены для 510 реальных путей (`/models/<id>/`, `/models/online/<owner>/<repo>/`, `/learn/articles/<slug>/`); для hash-ссылок мессенджеры по-прежнему получают общее превью главной. Реальная отправка в Telegram/WhatsApp/VK не проверялась (проверены HTML-мета и PNG); для 484 онлайн-моделей используется общая `og-cover.png`. Индексация Google/Яндекс и работа установленного service worker с preview-путями не проверялись.
-- Домен и HTTPS: kubim.ru ещё не направлен на GitHub Pages (нужны DNS-записи в reg.ru); после DNS — включение HTTPS и проверка сертификата. API на kubim.ru доступен, только пока включён ПК с Tailscale Funnel (`https://vladi.tail2e855a.ts.net`).
+- Домен и HTTPS: на момент подготовки dequantlabs.ru ещё не резолвится (NXDOMAIN), хостинг reg.ru активируется; выкладка на хостинг ожидает FTP/SSH-доступы. PHP-прокси и `.htaccess` проверены локально (portable PHP 8.4 + Node API + реальный Funnel), но **на реальном Apache-хостинге reg.ru правила `.htaccess` и SSL ещё не проверялись** — это будет сделано сразу после загрузки. API на dequantlabs.ru доступен, только пока включён ПК с Tailscale Funnel (`https://vladi.tail2e855a.ts.net`).
 - Производительность: длинные кадры в зимней теме/на `/models` уменьшены (убраны 24 `backdrop-filter` с карточек, меньше снега, сжатие, лёгкий precache), но замеры на слабых устройствах/других браузерах не проводились; `RankingSection` с ECharts остаётся тяжёлым местом `/models`.
 - Прогнозы калькулятора для других ПК и реальные замеры скорости не проверялись; для точных цифр нужны измерения на целевой машине.
 
 ## Деплой
 
-### kubim.ru: GitHub Pages + API на ПК через Tailscale Funnel
+### dequantlabs.ru: хостинг reg.ru (статика + PHP-прокси) + API на ПК через Tailscale Funnel
 
-Архитектура: **статика** (`dist/`, 510 preview-страниц, sitemap, OG) публикуется на GitHub Pages; **API** (настоящий калькулятор Magnitude, помощник Qwen, справочный калькулятор) остаётся на ПК владельца и доступно по HTTPS через Tailscale Funnel. Фронтенд для сборки на GitHub Pages получает `VITE_API_BASE=https://vladi.tail2e855a.ts.net`; локальная сборка/сервер используют same-origin. Вход и избранное на kubim.ru не синхронизируются с сервером (CORS без cookies), гостевые сценарии работают.
+**Основная схема (выбрана пользователем):**
 
-Что уже сделано:
+- **dequantlabs.ru** — домен с хостингом reg.ru. На хостинге лежит `dist/` (статика, 510 preview-страниц, sitemap, OG, `sw.js`) и PHP-прокси:
+  - `.htaccess`: `/api/*` → `api-proxy.php`; `/models`, `/learn`, `/learn/articles` (SPA-разделы, совпадающие с каталогами preview) → корневой `index.html`; существующие файлы/каталоги — как есть; остальное — SPA-fallback; `proxy-config.php` закрыт от скачивания;
+  - `api-proxy.php` пересылает запрос на `https://vladi.tail2e855a.ts.net` (API на ПК), сохраняя метод, тело, `Cookie`/`Set-Cookie`, `Location`, `Content-Type`; добавляет `Origin`/`Referer` dequantlabs.ru, `X-Forwarded-For` (реальный IP посетителя), `X-Dequant-Proxy-Secret`; проверяет HTTPS Funnel по `cacert.pem`.
+- **Браузер** общается только с `https://dequantlabs.ru` (same-origin): нет CORS и блокировки локальной сети, cookie-сессии входа/избранного могут работать, если настроить OIDC. `VITE_API_BASE` для этой сборки **пуст**.
+- **API на ПК**: `start-local.cmd` (сервер 3030, Magnitude 0.3.28, Qwen3.5 4B) + `tailscale funnel --bg 3030` (HTTPS `https://vladi.tail2e855a.ts.net`). `API_PROXY_SECRET` в `.env` на ПК = `secret` в `proxy-config.php` на хостинге.
+- **Резерв**: GitHub Pages (`vladklp090.github.io/dequant.io`) собирается workflow с `VITE_SITE_URL=https://dequantlabs.ru` и `VITE_API_BASE=https://vladi.tail2e855a.ts.net`; custom domain kubim.ru с Pages снят. Для резервной статики API вызывается напрямую через CORS (без cookies).
 
-1. `.github/workflows/deploy.yml` при пуше в `main` собирает проект (`VITE_SITE_URL=https://kubim.ru`, `SITE_URL=https://kubim.ru`, `VITE_API_BASE=https://vladi.tail2e855a.ts.net`) и публикует `dist/` на GitHub Pages (Source: GitHub Actions; Pages уже включён, HTTPS enforced).
-2. `public/CNAME` = `kubim.ru`; custom domain `kubim.ru` прописан в настройках Pages; сайт доступен на `https://vladklp090.github.io/dequant.io/` (и preview-страницы на нём работают).
-3. `tailscale funnel --bg 3030` на ПК отдаёт `https://vladi.tail2e855a.ts.net/` (статика + API + Qwen3.5 4B + Magnitude); `CORS_ALLOWED_ORIGINS` разрешает `https://kubim.ru`, `https://www.kubim.ru`, `https://vladklp090.github.io`.
+**Сборка и выкладка:**
 
-Что осталось (DNS в reg.ru): у kubim.ru сейчас NS `ns1.hosting.reg.ru`/`ns2.hosting.reg.ru` и A-запись `31.31.196.17` (парковка), хостинга нет. Нужно:
+```sh
+cd app
+npm run build          # VITE_SITE_URL=https://dequantlabs.ru из .env; VITE_API_BASE пуст
+npm run deploy:regru   # .tmp/regru-upload/: dist + api-proxy.php + .htaccess + proxy-config.php + cacert.pem
+```
 
-1. Войти в reg.ru → «Мои домены и услуги» → kubim.ru → «DNS-серверы и управление зоной» → **Изменить** и указать бесплатные DNS Рег.ру: `ns1.reg.ru`, `ns2.reg.ru` (без хостинга zone-редактор доступен именно на этих NS; см. [инструкцию Рег.ру](https://help.reg.ru/support/dns-servery-i-nastroyka-zony/rabota-s-dns-serverami/kak-privyazat-domen-k-storonnemu-hostingu)).
-2. В редакторе зоны удалить старые A-записи `@` и `www` → `31.31.196.17`, добавить:
-   - A `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (TTL 3600);
-   - CNAME `www` → `vladklp090.github.io` (TTL 3600);
-   - TXT `@` `v=spf1 ...` можно оставить (почта не настроена).
-3. После обновления DNS (обычно 2–4 часа, до 24 ч) в GitHub → Settings → Pages проверить домен и включить **Enforce HTTPS** (сертификат GitHub выдаёт после появления DNS; `https://kubim.ru` → 200). При необходимости GitHub попросит TXT `_github-pages-challenge-vladklp090.kubim.ru`.
+Содержимое `.tmp/regru-upload/` загружается в корень сайта на хостинге (FTP/SSH или файловый менеджер ispmanager). Подробности, требования к хостингу и чек-лист проверки — в [`deploy/regru/README.md`](deploy/regru/README.md).
 
-Проверка после DNS: `https://kubim.ru/` (статика), `https://kubim.ru/models/openai-astra/` (preview), `https://kubim.ru/calculator` (реальный Magnitude через API ПК), поиск → помощник (Qwen3.5 4B). Локальный запасной вход: `https://vladi.tail2e855a.ts.net/`.
+**Требования к хостингу:** PHP 8.x с cURL, Apache с `.htaccess` (`mod_rewrite`, `mod_headers`), SSL для dequantlabs.ru, FTP/SSH-доступ. DNS домена должен указывать на хостинг reg.ru (`ns1.hosting.reg.ru`/`ns2.hosting.reg.ru`); на момент подготовки dequantlabs.ru ещё не резолвился (NXDOMAIN), поэтому выкладка и проверка на реальном Apache ожидают доступы к хостингу.
 
-> **Если открывать kubim.ru с того же ПК, где запущены Magnitude и Qwen:** Chrome может спросить разрешение «доступ к устройствам в локальной сети» — API идёт на `vladi.tail2e855a.ts.net`, который внутри tailnet резолвится в приватный `100.x`. Нажмите «Разрешить» (сервер уже отдаёт `Access-Control-Allow-Private-Network: true` для preflight). Внешние посетители получают публичный IP Tailscale Funnel, и это ограничение их не касается. Без разрешения сайт и справочный калькулятор работают, а помощник/реальный Magnitude честно показывают недоступность API; в этом случае с того же ПК откройте `https://vladi.tail2e855a.ts.net/` (тот же сайт, API same-origin).
+**Проверка после выкладки:**
+
+- `https://dequantlabs.ru/` — главная; `/models` и `/learn/articles` — разделы, а не 403/листинг каталога;
+- `/models/openai-astra/`, `/models/online/moonshotai/kimi-k3.1-pro/`, `/learn/articles/local-model-formats/` — preview-страницы с индивидуальными мета-тегами и редиректом;
+- `/calculator` — вкладка «Настоящий расчёт» показывает RTX 3070 и реальные данные Magnitude; справочный расчёт работает;
+- поиск → помощник отвечает Qwen3.5 4B; `https://dequantlabs.ru/api/health` → JSON;
+- при выключенном ПК/остановленном Funnel: сайт, preview и справочный калькулятор работают; `/api/*` → 502/504, помощник показывает fallback.
+
+> **Прямой запасной вход:** `https://vladi.tail2e855a.ts.net/` — тот же сайт с API same-origin (без PHP-прокси), если хостинг временно недоступен или ПК в сети с Tailscale. При открытии резервного GitHub Pages с ПК Chrome может спросить доступ к локальной сети (ts.net резолвится в `100.x`) — сервер отдаёт `Access-Control-Allow-Private-Network: true`, но для основного dequantlabs.ru это не требуется.
 
 ### Свой сервер
 

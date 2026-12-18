@@ -16,10 +16,12 @@
 - `npm run build` генерирует 510 статических страниц (`/models/<id>/`, `/models/online/<owner>/<repo>/`, `/learn/articles/<slug>/`) с индивидуальными `title`/`description`/`canonical`/OG/Twitter и редиректом на hash-маршрут; 26 индивидуальных OG-карточек 1200×630 (`public/og/`), для онлайн-моделей — `og-cover.png`; `sitemap.xml` (511 URL) и `robots.txt`.
 - Сервер отдаёт preview-страницы через `server/previews.ts` до проверки расширения (точки в `kimi-k3.1-pro` не дают 404), с `no-cache`; hash-ссылки и старые редиректы сохранены. Тесты: 24 + `previews-check` 50/50.
 
-### Деплой на kubim.ru
-- GitHub Pages: `public/CNAME=kubim.ru`, custom domain прописан; workflow собирает с `VITE_SITE_URL=https://kubim.ru` и `VITE_API_BASE=https://vladi.tail2e855a.ts.net`. Статика уже доступна на `https://vladklp090.github.io/dequant.io/`.
-- API на ПК через Tailscale Funnel (`https://vladi.tail2e855a.ts.net/`); CORS только для разрешённых origin'ов и без cookies; вход/избранное на kubim.ru не синхронизируются, гости работают.
-- Осталось: DNS kubim.ru в reg.ru (NS `ns1.reg.ru`/`ns2.reg.ru`, 4 A-записи GitHub Pages, CNAME `www` → `vladklp090.github.io`) и Enforce HTTPS — инструкция в README («Деплой»).
+### Деплой на dequantlabs.ru
+- Пользователь купил домен **dequantlabs.ru с хостингом reg.ru**; kubim.ru больше не используется (custom domain с GitHub Pages снят, `public/CNAME` удалён).
+- Основная схема: статика + PHP-прокси на хостинге reg.ru (`deploy/regru/api-proxy.php`, `.htaccess`, `proxy-config.php`, `cacert.pem`), `/api/*` → `https://vladi.tail2e855a.ts.net` (API на ПК). Для браузера всё same-origin: без CORS/блокировки локальной сети, cookie-сессии входа могут работать. `npm run deploy:regru` собирает `.tmp/regru-upload/`.
+- Безопасность: `API_PROXY_SECRET` (в `.env` на ПК = `secret` в `proxy-config.php`); `X-Forwarded-For` принимается только с этим секретом (лимиты помощника по IP посетителя, 2 теста); `proxy-config.php` закрыт `.htaccess`; HTTPS Funnel проверяется по CA-бандлу.
+- Резерв: GitHub Pages (`vladklp090.github.io/dequant.io`) собирается с `VITE_SITE_URL=https://dequantlabs.ru` и `VITE_API_BASE=https://vladi.tail2e855a.ts.net`; прямой запасной вход — `https://vladi.tail2e855a.ts.net/`.
+- На момент записи dequantlabs.ru ещё не резолвится (NXDOMAIN), выкладка на хостинг ожидает FTP/SSH; PHP-прокси проверен локально (portable PHP 8.4 → Node API и реальный Funnel), `.htaccess` на Apache reg.ru — после загрузки.
 
 ### Шрифт, поиск, анимации, производительность
 - IBM Plex Mono заменён на **JetBrains Mono** (4 начертания, кириллица, OFL); `plexmono-*` удалены.
@@ -28,7 +30,7 @@
 - Производительность: brotli/gzip с кэшем (JS 1.47 МБ → ~371 КБ br; HTML −77%, CSS −84%, JSON снимка −81%), PWA precache 46→10 файлов (4.6→1.7 МБ), убраны `backdrop-filter` с 24 карточек, снежинок/гирлянд меньше, авто-HF-refresh при загрузке отключён (ручная кнопка + подсказка об устаревшем снимке), `/models` больше не тянет 24 внешних запроса. `start-local.cmd` выбирает системный Node 24+ для реального Magnitude.
 
 ### Проверки
-- `npm test` — **196/196**; `npm run test:e2e` — **573/573** (calculator 97); `npm run test:e2e:server` — **20/20**; `previews-check` — **50/50**; `lint` — 0; `build` — успешно (510 preview, sitemap 511, 26 OG); `assistant:eval` — 16/16 (stub) + живой Qwen; живой Magnitude overview/assess на RTX 3070.
+- `npm test` — **198/198**; `npm run test:e2e` — **573/573** (calculator 97); `npm run test:e2e:server` — **20/20**; `previews-check` — **50/50**; `lint` — 0; `build` — успешно (510 preview, sitemap 511, 26 OG); `assistant:eval` — 16/16 (stub) + живой Qwen; живой Magnitude overview/assess на RTX 3070; PHP-прокси — health/status/overview/ask через локальный PHP и реальный Funnel.
 
 ## 0.3.0 — 18 декабря 2026
 

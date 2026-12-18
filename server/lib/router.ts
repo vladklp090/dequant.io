@@ -141,6 +141,21 @@ export function redirect(ctx: RequestContext, location: string, status = 302, he
 }
 
 export function clientIp(req: IncomingMessage): string {
+  // За PHP-прокси на хостинге (dequantlabs.ru → Tailscale Funnel) все запросы
+  // приходят с одного IP хостинга. Доверяем X-Forwarded-For только если прокси
+  // предъявил общий секрет API_PROXY_SECRET; прямой запрос к Funnel без секрета
+  // получает обычный socket-адрес (секрет не утекает в клиентский код).
+  const proxySecret = (process.env.API_PROXY_SECRET ?? '').trim()
+  if (proxySecret) {
+    const header = req.headers['x-dequant-proxy-secret']
+    const provided = Array.isArray(header) ? header[0] : header
+    if (provided === proxySecret) {
+      const forwarded = req.headers['x-forwarded-for']
+      const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded
+      const first = raw?.split(',')[0]?.trim()
+      if (first && /^[0-9a-fA-F:.]{2,64}$/.test(first)) return first
+    }
+  }
   const address = req.socket?.remoteAddress ?? ''
   return address.startsWith('::ffff:') ? address.slice(7) : address || 'unknown'
 }

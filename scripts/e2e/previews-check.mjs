@@ -10,7 +10,7 @@
 //
 // Запуск:
 //   node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/e2e/previews-check.mjs
-// Флаги: --dist-dir <path> (по умолчанию dist), --site-url <url> (https://kubim.ru),
+// Флаги: --dist-dir <path> (по умолчанию dist), --site-url <url> (https://dequantlabs.ru),
 //        --work-dir <path> (по умолчанию .tmp/previews-e2e), --chrome-path <exe>, --keep.
 import { createServer, request as httpRequest } from 'node:http'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
@@ -26,7 +26,7 @@ function parseArgs(argv) {
   const options = {
     distDir: resolve(APP_ROOT, 'dist'),
     workDir: resolve(APP_ROOT, '.tmp', 'previews-e2e'),
-    siteUrl: process.env.VITE_SITE_URL || process.env.SITE_URL || 'https://kubim.ru',
+    siteUrl: process.env.VITE_SITE_URL || process.env.SITE_URL || 'https://dequantlabs.ru',
     chromePath: process.env.CHROME_PATH,
     keep: false,
   }
@@ -108,7 +108,7 @@ async function startServer(distRoot, basePath) {
       if (pathname.startsWith('/api/')) return api(pathname, res)
       if (basePath && pathname.startsWith(`${basePath}/api/`)) return api(pathname.slice(basePath.length), res)
 
-      // Монтируем dist в basePath (для kubim.ru basePath === '').
+      // Монтируем dist в basePath (для dequantlabs.ru basePath === '').
       let distPath = pathname
       if (basePath) {
         if (pathname === basePath || pathname === `${basePath}/`) distPath = '/'

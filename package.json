@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "models:refresh": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/refresh-online-models.mjs",
     "previews": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/generate-previews.mjs",
+    "deploy:regru": "node --disable-warning=ExperimentalWarning scripts/build-regru-bundle.mjs",
     "preview": "vite preview",
     "server": "node --disable-warning=ExperimentalWarning --experimental-strip-types server/index.ts",
     "server:watch": "node --disable-warning=ExperimentalWarning --experimental-strip-types --watch server/index.ts",

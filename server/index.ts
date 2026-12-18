@@ -144,7 +144,7 @@ export function createDequantServer(config: ServerConfig): DequantServer {
   const server = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? '/', 'http://localhost')
-      // CORS для публичного API (помощник/калькулятор): статика на kubim.ru
+      // CORS для публичного API (помощник/калькулятор): статика на dequantlabs.ru
       // (GitHub Pages) обращается к серверу на ПК через Tailscale Funnel.
       // Cookies не разрешаем (Allow-Credentials не выставляем): вход и
       // избранное работают только same-origin, поэтому чужой origin не может
@@ -157,7 +157,7 @@ export function createDequantServer(config: ServerConfig): DequantServer {
           res.setHeader('Vary', 'Origin')
           res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
           res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept')
-          // Private Network Access: если публичная страница (kubim.ru) обращается
+          // Private Network Access: если публичная страница (dequantlabs.ru) обращается
           // к API на локальном IP (Tailscale 100.x на этом же ПК), Chrome может
           // спросить разрешение на доступ к локальной сети. Заголовок нужен для
           // preflight; сам пользователь при необходимости подтверждает доступ.

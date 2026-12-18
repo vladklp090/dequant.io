@@ -15,7 +15,7 @@ function linkPreviewPlugin(siteUrl: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const siteUrl = (env.VITE_SITE_URL || env.SITE_URL || process.env.VITE_SITE_URL || 'https://dequant.io').replace(/\/+$/, '')
+  const siteUrl = (env.VITE_SITE_URL || env.SITE_URL || process.env.VITE_SITE_URL || 'https://dequantlabs.ru').replace(/\/+$/, '')
 
   return {
   base: './',

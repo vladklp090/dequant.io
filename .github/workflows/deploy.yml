@@ -19,9 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Домен и API: статика на GitHub Pages, помощник/калькулятор — на ПК
-      # владельца через Tailscale Funnel (см. README, «Деплой на kubim.ru»).
-      VITE_SITE_URL: https://kubim.ru
-      SITE_URL: https://kubim.ru
+      # владельца через Tailscale Funnel (см. README, «Деплой на dequantlabs.ru»).
+      VITE_SITE_URL: https://dequantlabs.ru
+      SITE_URL: https://dequantlabs.ru
       VITE_API_BASE: https://vladi.tail2e855a.ts.net
     steps:
       - uses: actions/checkout@v4

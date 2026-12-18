@@ -34,7 +34,7 @@ import {
 } from './page.ts'
 import { buildArticleOgCardHtml, buildModelOgCardHtml, loadOgCardAssets, type OgArticle, type OgModel } from './og-card.ts'
 
-export const DEFAULT_SITE_URL = 'https://kubim.ru'
+export const DEFAULT_SITE_URL = 'https://dequantlabs.ru'
 
 const DEFAULT_APP_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const OG_WIDTH = 1200
@@ -50,7 +50,7 @@ export interface GeneratePreviewsOptions {
   distDir: string
   /** Корень приложения (по умолчанию — каталог app/ рядом со скриптом). */
   appRoot?: string
-  /** Публичный базовый URL; по умолчанию env VITE_SITE_URL / SITE_URL или https://kubim.ru. */
+  /** Публичный базовый URL; по умолчанию env VITE_SITE_URL / SITE_URL или https://dequantlabs.ru. */
   siteUrl?: string
   /** false = --no-images: не использовать индивидуальные картинки, только общую og-cover.png. */
   images?: boolean
@@ -123,7 +123,7 @@ export interface GeneratePreviewsResult {
 }
 
 export interface NormalizedSiteUrl {
-  /** Без завершающего слэша: `https://kubim.ru` или `https://example.org/dequant`. */
+  /** Без завершающего слэша: `https://dequantlabs.ru` или `https://example.org/dequant`. */
   siteUrl: string
   origin: string
   /** '' для корня домена или '/dequant' для подпапки. */
@@ -137,7 +137,7 @@ export function normalizeSiteUrl(input: string | null | undefined): NormalizedSi
   try {
     parsed = new URL(raw)
   } catch {
-    throw new Error(`Некорректный siteUrl: ${raw}. Ожидается абсолютный URL, например https://kubim.ru`)
+    throw new Error(`Некорректный siteUrl: ${raw}. Ожидается абсолютный URL, например https://dequantlabs.ru`)
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error(`siteUrl должен начинаться с http:// или https://: ${raw}`)
@@ -150,7 +150,7 @@ export function normalizeSiteUrl(input: string | null | undefined): NormalizedSi
   return { siteUrl: `${parsed.origin}${basePath}`, origin: parsed.origin, basePath }
 }
 
-/** Значение siteUrl из окружения (VITE_SITE_URL → SITE_URL → https://kubim.ru). */
+/** Значение siteUrl из окружения (VITE_SITE_URL → SITE_URL → https://dequantlabs.ru). */
 export function resolveSiteUrl(env: NodeJS.ProcessEnv = process.env): string {
   return (env.VITE_SITE_URL || env.SITE_URL || '').trim() || DEFAULT_SITE_URL
 }

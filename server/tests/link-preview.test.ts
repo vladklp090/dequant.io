@@ -40,10 +40,10 @@ test('превью: абсолютные URL подставляются из VIT
   assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1|.*trycloudflare|.*ngrok|.*loca\.lt)/i)
   assert.equal(html.match(/__SITE_URL__/g)?.length, 4, 'canonical, og:url, og:image, twitter:image')
   const envExample = readFileSync('.env.example', 'utf8')
-  assert.match(envExample, /^VITE_SITE_URL=https:\/\/kubim\.ru$/m)
+  assert.match(envExample, /^VITE_SITE_URL=https:\/\/dequantlabs\.ru$/m)
   const config = readFileSync('vite.config.ts', 'utf8')
   assert.ok(config.includes('dequant-link-preview'), 'плагин подстановки базового URL')
-  assert.ok(config.includes('https://dequant.io'), 'значение по умолчанию — постоянный домен')
+  assert.ok(config.includes('https://dequantlabs.ru'), 'значение по умолчанию — постоянный домен')
   assert.ok(config.includes("env.VITE_SITE_URL"), 'домен берётся из конфигурации')
 })
 

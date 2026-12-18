@@ -8,7 +8,7 @@ test('конфигурация по умолчанию: помощник вык�
   assert.equal(config.host, '127.0.0.1')
   assert.equal(config.port, 3030)
   assert.equal(config.siteUrl, DEFAULT_SITE_URL)
-  assert.equal(config.siteUrl, 'https://dequant.io')
+  assert.equal(config.siteUrl, 'https://dequantlabs.ru')
   assert.equal(config.distDir.replace(/\\/g, '/'), 'C:/dequant-app/dist')
   assert.equal(config.dbPath.replace(/\\/g, '/'), 'C:/dequant-app/.data/dequant.sqlite')
 

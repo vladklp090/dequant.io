@@ -66,9 +66,9 @@ export interface ServerConfig {
 
 export const MAGNITUDE_COMMIT = '7132818c0645d32422e8725c2b9d71d71d10bbe3'
 export const ASSISTANT_DEFAULT_MODEL = 'Qwen/Qwen3-4B-Instruct-2507'
-export const DEFAULT_SITE_URL = 'https://dequant.io'
+export const DEFAULT_SITE_URL = 'https://dequantlabs.ru'
 export const DEFAULT_DB_PATH = '.data/dequant.sqlite'
-export const DEFAULT_CORS_ORIGINS = 'https://kubim.ru,https://www.kubim.ru,https://vladklp090.github.io'
+export const DEFAULT_CORS_ORIGINS = 'https://dequantlabs.ru,https://www.dequantlabs.ru,https://vladklp090.github.io'
 
 const PROVIDER_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/
 

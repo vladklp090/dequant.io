@@ -21,10 +21,10 @@ node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/ge
 
 Флаги: `--dist-dir <path>`, `--site-url <url>`, `--chrome-path <exe>`, `--quiet`.
 Публичный URL берётся из `VITE_SITE_URL` → `SITE_URL` (env или `.env`/`.env.local`),
-по умолчанию `https://kubim.ru`. Путь в URL (например `https://example.org/dequant/`)
+по умолчанию `https://dequantlabs.ru`. Путь в URL (например `https://example.org/dequant/`)
 учитывается в canonical, редиректе (`/dequant/#/...`), `og:image` и sitemap.
 
-Для kubim.ru сборка должна идти с `VITE_SITE_URL=https://kubim.ru`, чтобы canonical
+Для dequantlabs.ru сборка должна идти с `VITE_SITE_URL=https://dequantlabs.ru`, чтобы canonical
 в `dist/index.html` (Vite, дефолт `https://dequant.io`) и в preview-страницах совпадал.
 
 Что пишется в `dist/`:
