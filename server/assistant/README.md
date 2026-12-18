@@ -37,15 +37,30 @@
 # .env / окружение сервера (см. .env.example)
 ASSISTANT_ENABLED=1
 ASSISTANT_PROVIDER=openai-compatible          # или stub (только вне production)
-ASSISTANT_MODEL=Qwen/Qwen3-4B-Instruct-2507   # кандидат по умолчанию
-ASSISTANT_BASE_URL=http://127.0.0.1:8000/v1   # OpenAI-совместимый /chat/completions
+ASSISTANT_MODEL=hf:unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q5_K_M.gguf  # локальный Magnitude
+ASSISTANT_BASE_URL=http://127.0.0.1:10100/inference/v1             # OpenAI-совместимый Magnitude
 ASSISTANT_API_KEY=                            # если сервер требует Bearer
-ASSISTANT_TIMEOUT_MS=20000
+ASSISTANT_REASONING_EFFORT=none               # Qwen3.5: отключить «размышления»
+ASSISTANT_TIMEOUT_MS=60000
 ASSISTANT_MAX_QUESTION_CHARS=500
 ASSISTANT_RATE_LIMIT_PER_MINUTE=6
 ASSISTANT_RATE_LIMIT_PER_HOUR=40
 ASSISTANT_MAX_OUTPUT_TOKENS=512
 ```
+
+**Локальная Qwen3.5 4B через Magnitude 0.3.28 (проверено на этом ПК).** Magnitude
+Desktop/CLI отдаёт OpenAI-совместимый `/inference/v1`; модель скачивается и
+загружается командами `magnitude models pull "unsloth/Qwen3.5-4B-GGUF:Q5_K_M"` и
+`magnitude models load <model-id>`, после чего `/inference/v1/models` возвращает
+её ID. `ASSISTANT_REASONING_EFFORT=none` добавляется в тело запроса как
+`reasoning_effort`; без него Qwen3.5 тратит весь `max_tokens` на reasoning и
+возвращает пустой `content`. **Qwen3 (`qwen3.safetensors`, Qwen3-0.6B) Magnitude
+0.3.28 не запускает** — архитектура `qwen3` не поддерживается, поэтому
+используется Qwen3.5 4B. Для загрузки 4B нужно ~5 ГБ свободной VRAM; при
+`memory_shortage` помощник возвращает обычный поиск. Живой вопрос про выбор
+модели для кода проходит валидацию: `modelCalled=true`, `route=generated`,
+2.2–4.4 с. Реальный сервер должен работать на Node 24+ (на Node 22 CLI Magnitude
+не видит сервис).
 
 Статус `enabled=true` только если `ASSISTANT_ENABLED=1` и:
 - `provider=stub` — вне production (`stubAllowed`), либо

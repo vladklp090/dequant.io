@@ -1,5 +1,35 @@
 # Патч-ноуты dequant.io
 
+## 0.4.0 — 19 декабря 2026
+
+### Настоящий калькулятор Magnitude и выбор видеокарты
+- Вкладка «Настоящий расчёт» на `/calculator`: установленный Magnitude 0.3.28 (CLI + сервис `127.0.0.1:10100`) — только read-only `hardware`/`devices`/`recommend`/`show`/`search`/`families` с `--json`, кэш 20 с. Реальные вердикты `Fits`/`DoesNotFit`/`Unsupported`, разбивка памяти Magnitude (веса/контекст/накладные), контекст, размещение, оценка скорости tok/s с пометкой «не замер генерации».
+- Выбор видеокарты: обнаруженная карта этого ПК + пресеты других карт/CPU; локальная карта → реальный Magnitude, другая → справочная оценка `dequant-reference` с пояснением. Список 8 рекомендованных моделей, примеры, ручной `owner/repo`, поиск и выбор квантования.
+- Qwen3/Mixtral/Llama 3.1/Mistral 7B/Gemma 2 честно помечены как неподдерживаемые Magnitude 0.3.28; для них остаётся справочная вкладка `dequant-reference` (старые `/api/calculator/*` не изменены). Подробности — `server/calculator/README.md`.
+- Новые API: `/api/calculator/magnitude/{status,overview,model,search,assess}`; 41 тест на адаптер/API/фикстуры + smoke на реальном CLI.
+
+### Локальная Qwen через Magnitude в помощнике
+- Скачана и загружена **Qwen3.5 4B** (`unsloth/Qwen3.5-4B-GGUF`, Q5_K_M, 16K контекст) и подключена как OpenAI-совместимый провайдер `http://127.0.0.1:10100/inference/v1`; добавлен `ASSISTANT_REASONING_EFFORT=none` (без него Qwen3.5 тратит весь `max_tokens` на reasoning).
+- Живая проверка: вопрос про код → `modelCalled=true`, `route=generated`, валидный JSON, рекомендации из источников, 2.2–4.4 с. `qwen3.safetensors` (Qwen3-0.6B) не используется: Magnitude 0.3.28 не запускает архитектуру `qwen3` и требует GGUF/токенизатор; файл не изменялся.
+
+### Индивидуальные превью моделей и статей
+- `npm run build` генерирует 510 статических страниц (`/models/<id>/`, `/models/online/<owner>/<repo>/`, `/learn/articles/<slug>/`) с индивидуальными `title`/`description`/`canonical`/OG/Twitter и редиректом на hash-маршрут; 26 индивидуальных OG-карточек 1200×630 (`public/og/`), для онлайн-моделей — `og-cover.png`; `sitemap.xml` (511 URL) и `robots.txt`.
+- Сервер отдаёт preview-страницы через `server/previews.ts` до проверки расширения (точки в `kimi-k3.1-pro` не дают 404), с `no-cache`; hash-ссылки и старые редиректы сохранены. Тесты: 24 + `previews-check` 50/50.
+
+### Деплой на kubim.ru
+- GitHub Pages: `public/CNAME=kubim.ru`, custom domain прописан; workflow собирает с `VITE_SITE_URL=https://kubim.ru` и `VITE_API_BASE=https://vladi.tail2e855a.ts.net`. Статика уже доступна на `https://vladklp090.github.io/dequant.io/`.
+- API на ПК через Tailscale Funnel (`https://vladi.tail2e855a.ts.net/`); CORS только для разрешённых origin'ов и без cookies; вход/избранное на kubim.ru не синхронизируются, гости работают.
+- Осталось: DNS kubim.ru в reg.ru (NS `ns1.reg.ru`/`ns2.reg.ru`, 4 A-записи GitHub Pages, CNAME `www` → `vladklp090.github.io`) и Enforce HTTPS — инструкция в README («Деплой»).
+
+### Шрифт, поиск, анимации, производительность
+- IBM Plex Mono заменён на **JetBrains Mono** (4 начертания, кириллица, OFL); `plexmono-*` удалены.
+- Клик/тап вне поиска закрывает «Например» и результаты; ответ помощника и переход по ссылкам сохранены.
+- Кнопки карточек и действий раскрытой карточки получили световое переливание при нажатии (pointerdown/click/Enter/Space, ~0.64 с, reduced-motion отключает).
+- Производительность: brotli/gzip с кэшем (JS 1.47 МБ → ~371 КБ br; HTML −77%, CSS −84%, JSON снимка −81%), PWA precache 46→10 файлов (4.6→1.7 МБ), убраны `backdrop-filter` с 24 карточек, снежинок/гирлянд меньше, авто-HF-refresh при загрузке отключён (ручная кнопка + подсказка об устаревшем снимке), `/models` больше не тянет 24 внешних запроса. `start-local.cmd` выбирает системный Node 24+ для реального Magnitude.
+
+### Проверки
+- `npm test` — **196/196**; `npm run test:e2e` — **573/573** (calculator 97); `npm run test:e2e:server` — **20/20**; `previews-check` — **50/50**; `lint` — 0; `build` — успешно (510 preview, sitemap 511, 26 OG); `assistant:eval` — 16/16 (stub) + живой Qwen; живой Magnitude overview/assess на RTX 3070.
+
 ## 0.3.0 — 18 декабря 2026
 
 ### Первый экран, поиск и каталог

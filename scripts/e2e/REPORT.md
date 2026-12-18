@@ -1,5 +1,23 @@
 # Отчёт о браузерной E2E-проверке dequant.io (§8/§10 + калькулятор §5)
 
+> **Обновление 0.4.0 (19.12.2026).** После добавления настоящего калькулятора
+> Magnitude, локальной Qwen3.5 4B, превью моделей, шрифта JetBrains Mono,
+> переливания кнопок и оптимизаций производительности итоговые прогоны:
+> `npm test` — **196/196**; `npm run test:e2e` — **573/573**, 0 fail
+> (home 48, search 70, catalog 85, card 56, compare 110, journey 51,
+> responsive 56, calculator 97; 53 PNG); `npm run test:e2e:server` — **20/20**
+> (fake OIDC, избранное, вкладка Magnitude + справочный расчёт через API,
+> помощник на stub); `previews-check` — **50/50**; `lint` — 0;
+> `assistant:eval` — 16/16 (stub) + живой Qwen3.5 4B через Magnitude
+> (`modelCalled=true`, `route=generated`, 2.2–4.4 с).
+> Сборка: `dist/assets/index-Dh76EOEO.js` / `index--8A7iOux.css`;
+> 510 preview-страниц, sitemap 511 URL, 26 OG-картинок.
+> Сайт задеплоен на GitHub Pages (`https://vladklp090.github.io/dequant.io/`)
+> и доступен через Tailscale Funnel (`https://vladi.tail2e855a.ts.net/`);
+> DNS kubim.ru и Enforce HTTPS ожидают записей в reg.ru.
+> Разделы ниже относятся к прогону 0.3.0 (коммит `e9b222e`) и сохранены как
+> история; актуальные числа — в этом блоке и в README.
+
 Дата: 18–19.12.2026 (Москва) · Chrome 159.0.8154.112 (headless=new, Windows) ·
 Node 26.15.0 (запуск; совместимость с Node 22.14 проверена) · базовый коммит
 репозитория `e9b222e` (работа без коммитов/публикации) · статический режим

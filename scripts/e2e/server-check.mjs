@@ -121,7 +121,21 @@ try {
   check('гостевое избранное в localStorage сохранилось после выхода', localAfter.length === 1, JSON.stringify(localAfter))
 
   // --- Калькулятор через серверный API ---
-  await page.goto('/calculator', { waitFor: "document.querySelector('#calc-variant') !== null" })
+  await page.goto('/calculator', { waitFor: "document.querySelector('#calc-mode-tabs') !== null" })
+  await page.waitFor("!!document.querySelector('#mag-form-title') || !!document.querySelector('#calc-ref-form')", { timeout: 35_000, label: 'режим калькулятора' })
+  const magnitudeTab = norm(await page.text('#calc-tab-magnitude'))
+  const magnitudeAvailable = (await page.count('#calc-tab-magnitude')) === 1 && /доступен/.test(magnitudeTab)
+  check('калькулятор: вкладка «Настоящий расчёт» с Magnitude 0.3.28 доступна', magnitudeAvailable, magnitudeTab)
+  if (magnitudeAvailable) {
+    await page.click('#calc-tab-magnitude')
+    await page.waitFor("!!document.querySelector('#mag-form-title')", { timeout: 25_000, label: 'форма Magnitude' })
+    const magGpu = await page.evaluate("(() => ({ label: document.querySelector('label[for=\"mag-gpu\"]')?.innerText ?? '', value: document.querySelector('#mag-gpu')?.value ?? '', options: Array.from(document.querySelectorAll('#mag-gpu option')).map(o => o.textContent) }))()")
+    check('калькулятор: Magnitude показывает обнаруженную видеокарту этого ПК и выбор видеокарты', /RTX|GeForce|GPU|видеокарт/i.test(`${magGpu.label} ${magGpu.options.join(' ')}`) && magGpu.options.some(text => /этот ПК/i.test(text)), JSON.stringify(magGpu).slice(0, 300))
+    await page.screenshot('server-calculator-magnitude-1440')
+  }
+  // Справочный расчёт остаётся отдельной вкладкой: проверяем его через серверный API.
+  await page.click('#calc-tab-reference')
+  await page.waitFor("document.querySelector('#calc-variant') !== null", { timeout: 15_000, label: 'справочная форма' })
   await page.waitFor("document.querySelector('#calc-form-title') !== null")
   await page.click('.calc-submit')
   await page.waitFor("document.querySelector('.calc-badge--engine') !== null", { timeout: 12000, label: 'результат калькулятора' })
@@ -131,7 +145,7 @@ try {
   check('калькулятор: движок подписан dequant-reference и «не Magnitude»', engineBadge.includes('dequant-reference') && engineBadge.includes('не Magnitude'), engineBadge)
   check('калькулятор: расчёт выполнен на сервере', sourceBadge.includes('сервере'), sourceBadge)
   check('калькулятор: скорость не выводится', calcBody.includes('Скорость не выводится'), calcBody.slice(0, 200))
-  check('калькулятор: есть блок Magnitude со статусом unavailable', calcBody.includes('Magnitude') && /недоступ|не собран|не подключ/i.test(calcBody), 'нет упоминания статуса Magnitude')
+  check('калькулятор: справочный расчёт явно отделён от Magnitude', calcBody.includes('Magnitude') && /dequant-reference, а не Magnitude|не Magnitude/i.test(calcBody), 'нет упоминания Magnitude')
   await page.screenshot('server-calculator-fits-1440')
 
   await page.fill('#calc-vram', '')

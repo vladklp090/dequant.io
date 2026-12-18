@@ -1,17 +1,17 @@
 # dequant.io
 
-Интерактивный сайт-энциклопедия в мире нейросетей и искусственного интеллекта: единый каталог моделей, редакционный рейтинг и сравнение до трёх моделей, новости, база знаний со статьями и словарём, локальный калькулятор памяти и обновляемый онлайн-срез Hugging Face.
+Интерактивный сайт-энциклопедия в мире нейросетей и искусственного интеллекта: единый каталог моделей, редакционный рейтинг и сравнение до трёх моделей, новости, база знаний со статьями и словарём, настоящий калькулятор памяти на Magnitude, локальный помощник на Qwen через Magnitude и обновляемый онлайн-срез Hugging Face. Сайт готов к работе на домене **kubim.ru**: статика публикуется на GitHub Pages, API — на ПК владельца через Tailscale Funnel; до обновления DNS доступны `https://vladklp090.github.io/dequant.io/` и `https://vladi.tail2e855a.ts.net/`.
 
 Сайт остаётся статическим SPA на Vite + React + TypeScript с hash-роутингом (`HashRouter`), поэтому `dist/` можно разместить на любом статическом хостинге без серверного кода. Дополнительно в репозитории есть локальный сервер на Node.js (`server/`): он отдаёт ту же статику и API для локального калькулятора, помощника в поиске, входа через OpenID Connect и синхронизации избранного. Без запущенного сервера сайт работает как раньше: калькулятор считает справочную оценку в браузере, помощник выключен, вход скрыт, избранное хранится в `localStorage`.
 
 ## Быстрый старт
 
-Требуется Node.js 22.14 или новее.
+Требуется Node.js 22.14 или новее. Для **настоящего** калькулятора Magnitude и локальной Qwen запускайте сервер на Node.js **24+** (на Node 22 CLI Magnitude не видит запущенный сервис; справочный калькулятор работает и там). `start-local.cmd` сам выбирает системный Node, а при его отсутствии — вложенный Node 22.
 
 ```sh
 npm install
 npm run dev       # локальная разработка (Vite, http://localhost:3000)
-npm run build     # typecheck + production-сборка в dist/
+npm run build     # typecheck + production-сборка в dist/ + 510 preview-страниц, sitemap и robots
 npm run preview   # предпросмотр статической сборки (Vite preview)
 npm run lint      # ESLint
 npm test          # серверные тесты (node:test): API, БД, калькулятор, помощник
@@ -36,7 +36,7 @@ npm run server    # http://127.0.0.1:3030 — статика dist/ + API
 | Команда | Что делает |
 | --- | --- |
 | `npm run dev` | Vite-сервер разработки (порт 3000), `/api` проксируется на локальный сервер (3030) |
-| `npm run build` | `tsc -b` (приложение, Vite-конфиг и сервер) + сборка `dist/` |
+| `npm run build` | `tsc -b` (приложение, Vite-конфиг и сервер) + сборка `dist/` + генерация 510 preview-страниц, `sitemap.xml`, `robots.txt` |
 | `npm run preview` | статический предпросмотр `dist/` без API |
 | `npm run server` | локальный сервер: статика `dist/` + API на 127.0.0.1:3030 |
 | `npm run server:watch` | то же с перезапуском при изменении серверных файлов |
@@ -49,6 +49,7 @@ npm run server    # http://127.0.0.1:3030 — статика dist/ + API
 | `npm run fake:oidc` | локальный тестовый OIDC-провайдер для проверки входа в браузере (не для production) |
 | `npm run models:refresh` | обновить онлайн-снимок Hugging Face (`public/data/online-models.json`) |
 | `npm run assistant:eval` | офлайн-оценка помощника на русском наборе (stub или настроенный OpenAI-compatible endpoint) |
+| `npm run previews` | перегенерировать preview-страницы по уже собранному `dist/` (обычно входит в `build`) |
 
 ## Что умеет сайт
 
@@ -82,22 +83,26 @@ npm run server    # http://127.0.0.1:3030 — статика dist/ + API
 - Словарь с поиском и якорями `#term-<id>`, страницы статей с чипами разделов, терминами, инструментами и карточками моделей; legacy-редиректы `/local`, `/guides`, `/guides/:slug` сохранены.
 - Сезонный декор убран из рабочих областей (`/models`, `/learn`, `/evidence`, `/calculator`).
 
-### §5. Локальный калькулятор
+### §5. Калькулятор: настоящий Magnitude и справочная оценка
 
-Страница `/calculator` и API `/api/calculator/*`:
+Страница `/calculator` и API `/api/calculator/*`. Две вкладки: **«Настоящий расчёт»** (Magnitude 0.3.28) и **«Справочный расчёт»** (`dequant-reference`, не Magnitude).
 
-- **Что это:** прозрачная справочная оценка `dequant-reference` — не результат Magnitude. В каждом ответе есть `engine: 'dequant-reference'`, `isMagnitude: false`, `magnitudeUsed: false` и отдельный блок `magnitude`; в интерфейсе это написано явно.
-- **Magnitude:** изучен на коммите `7132818c0645d32422e8725c2b9d71d71d10bbe3` (Apache-2.0, `https://github.com/magnitudedev/magnitude`). Реальный CLI — `magnitude-assess --device ... --kernels DIR [--context] TARGET.gguf`; оценка требует измеренных `ExecutorCosts`, GGUF и каталога ядра. Сборка/запуск в этой среде заблокированы: нет `cargo`/`rustc`/`rustup`/`bun`, `rust-toolchain.toml` требует Rust 1.91.1, а `design/icn/performance-estimation.md` прямо говорит, что отсутствие измеренных данных — ошибка, а не повод подставить табличное значение. Адаптер (`server/calculator/magnitude.ts`) честно сообщает статус `unavailable` с причиной и готов принять `MAGNITUDE_ASSESS_BIN`, если бинарник появится. Подробности и уведомления — в [`server/calculator/README.md`](server/calculator/README.md).
-- **Вход:** ОС, VRAM, RAM, ядра CPU, тип и свободное место накопителя, точный вариант модели (10 открытых моделей: Qwen3 4B/8B/14B/32B/30B-A3B/235B-A22B, Llama 3.1 8B, Mistral 7B, Gemma 2 9B, Mixtral 8x7B), квантование, контекст, backend и режим потоковой загрузки.
-- **Что считается:** веса (архитектура из реальных `config.json` Hugging Face с ревизиями и датой проверки; квантование — явная оценка бит/параметр), KV-кэш/состояние, накладные расходы runtime и пик загрузки; раздельно VRAM / RAM / накопитель; плотные модели и MoE различаются; проверяется поддержка mmap, частичной выгрузки и потоковой загрузки экспертов конкретным backend/ОС/типом накопителя. VRAM, RAM и SSD не складываются механически; профиль сервера не подставляется вместо оборудования пользователя.
-- **Результат:** «Помещается» / «Помещается с выгрузкой» / «Не помещается» / «Недостаточно данных» / «Неподдерживаемая конфигурация», разбивка памяти по доменам, узкое место, варианты улучшения, допущения, источник оценки. Недостающие параметры перечисляются явно. **Скорость не выводится** без измерений — вместо неё явное объяснение.
-- **Где считается:** сначала `POST /api/calculator/assess` (серверный адаптер); если сервер недоступен (статическая сборка), страница считает ту же справочную оценку в браузере и сообщает об этом.
-- **Ограничения:** это оценка по архитектуре и типовым битам квантования, а не замер на реальном оборудовании; реальные размеры GGUF-файлов, версия runtime и драйверы могут отличать результат. Для точного прогноза Magnitude нужны собранное ядро и измерения на целевой машине.
+- **Настоящий расчёт (Magnitude 0.3.28).** Установленный на ПК Magnitude Desktop/CLI уже содержит готовые бинарники и запущенный сервис на `127.0.0.1:10100`; ничего не собирается и не скачивается. Сервер вызывает **только read-only** команды CLI с `--json`: `magnitude hardware`, `devices list`, `models recommend`, `models show <repo>`, `models search`, `models families`. Результаты кэшируются на 20 с.
+  - **Видеокарта:** выпадающий список с обнаруженной видеокартой этого ПК (например, «NVIDIA GeForce RTX 3070 Laptop GPU · 7.8 ГБ — этот ПК») и пресетами других карт (RTX 4060 8 ГБ, RTX 3060 12 ГБ, RTX 4070 12 ГБ, RTX 4080 16 ГБ, RTX 4090 24 ГБ, RX 7800 XT 16 ГБ, «Без видеокарты (CPU)»). Для локальной карты — реальный вердикт Magnitude; для другой карты — честная справочная оценка `dequant-reference` с пояснением, что Magnitude считает только этот ПК.
+  - **Модель и квантование:** 8 рекомендованных Magnitude моделей для этого ПК, примеры и ручной `owner/repo`; поиск по Hugging Face через Magnitude; список версий/квантований с вердиктом `Fits`/`DoesNotFit`/`Unsupported`, рекомендуемым квантом, размером, контекстом, размещением (GPU/RAM/диск) и разбивкой памяти Magnitude (веса/контекст/накладные).
+  - **Скорость:** оценка Magnitude в ток/с по измерениям на этом ПК (`Estimated`) с явной оговоркой «не замер генерации».
+  - **Qwen3/Mixtral/Llama 3.1/Mistral 7B/Gemma 2:** Magnitude 0.3.28 их не запускает (`Unsupported`, например «no registered model family recognizes architecture qwen3»). Вкладка показывает это честно и предлагает перейти к справочной оценке — без выдачи её за Magnitude.
+  - **Где считается:** `GET /api/calculator/magnitude/status|overview|model|search`, `POST /api/calculator/magnitude/assess`; локальный CLI запускается только на сервере. При недоступном CLI/сервисе вкладка показывает причину и fallback на справочный расчёт.
+- **Справочный расчёт (`dequant-reference`).** Прозрачная оценка для любой конфигурации: ОС, видеокарта (пресет подставляет VRAM; ручной ввод сохраняется), VRAM, RAM, ядра CPU, тип и свободное место накопителя, 10 открытых моделей (Qwen3 4B/8B/14B/32B/30B-A3B/235B-A22B, Llama 3.1 8B, Mistral 7B, Gemma 2 9B, Mixtral 8x7B), квантование, контекст, backend и потоковая загрузка. Считаются веса (архитектура из реальных `config.json` HF), KV-кэш/состояние, накладные расходы и пик загрузки раздельно по VRAM/RAM/диску; плотные модели и MoE различаются. В каждом ответе `engine: 'dequant-reference'`, `isMagnitude: false`, и в интерфейсе это написано явно. Скорость не выводится.
+  - **Где считается:** `POST /api/calculator/assess` (сервер) или та же оценка в браузере, если API недоступен (статическая сборка).
+- **Ограничения:** Magnitude считает только для этого ПК; для другой видеокарты скорость не оценивается. `qwen3.safetensors` (Qwen3-0.6B) Magnitude 0.3.28 не запускает; для помощника используется Qwen3.5 4B. Реальный CLI не работает, если сервер запущен под Node 22 (см. «Быстрый старт»). Подробности — в [`server/calculator/README.md`](server/calculator/README.md).
 
 ### §6. Помощник в поиске
 
 - Обычный поиск работает всегда и без ИИ. Генерация — отдельный **отключаемый серверный адаптер**; по умолчанию она выключена (`ASSISTANT_ENABLED=false`), внешние запросы не отправляются, фиктивных ответов на сайте нет.
-- Включение: `ASSISTANT_ENABLED=1`, `ASSISTANT_PROVIDER=openai-compatible`, `ASSISTANT_BASE_URL` (OpenAI-совместимый сервер, например локальный с `Qwen/Qwen3-4B-Instruct-2507`), при необходимости `ASSISTANT_API_KEY`. Модель, адрес, таймаут, лимиты длины/частоты и максимальное число токенов задаются в `.env` (см. `.env.example`).
+- **Локальная Qwen через Magnitude (включена в `.env` этого ПК).** Установленный Magnitude 0.3.28 отдаёт OpenAI-совместимый API на `http://127.0.0.1:10100/inference/v1`. Скачана и загружена модель **Qwen3.5 4B** (`unsloth/Qwen3.5-4B-GGUF`, Q5_K_M, ~3.8 ГБ, контекст 16K, ~150–200 ток/с на RTX 3070): `ASSISTANT_ENABLED=1`, `ASSISTANT_PROVIDER=openai-compatible`, `ASSISTANT_MODEL=hf:unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q5_K_M.gguf`, `ASSISTANT_BASE_URL=http://127.0.0.1:10100/inference/v1`, `ASSISTANT_REASONING_EFFORT=none`, `ASSISTANT_TIMEOUT_MS=60000`. Модель остаётся на GPU между запросами; при нехватке VRAM (например, открыт ComfyUI) загрузка честно падает с `memory_shortage`, и помощник возвращает обычный поиск.
+  - **Почему не `qwen3.safetensors`:** это Qwen3-0.6B (28 слоёв, hidden 1024, BF16, 311 тензоров). Magnitude 0.3.28 поддерживает только архитектуры `qwen35`/`qwen35moe`/`qwen4exp` и др., но не `qwen3` («No kernels for the qwen3 architecture»), и работает с GGUF, а не с одиночным safetensors без токенизатора/конфига. Файл `D:\Downloads\qwen3.safetensors` не изменялся. Для смены модели достаточно указать другой поддерживаемый Qwen3.5/4 в `.env`; для другого OpenAI-совместимого сервера — `ASSISTANT_BASE_URL`, `ASSISTANT_MODEL`, при необходимости `ASSISTANT_API_KEY`.
+  - **Проверено вживую:** вопрос «Какая модель лучше всего подходит для написания кода?» → `modelCalled=true`, `route=generated`, валидный JSON, рекомендации `anthropic-fable` и `openai-astra`, 2.2–4.4 с; `reasoning_effort=none` отключает «размышления» Qwen3.5 (иначе модель тратит весь `max_tokens` на reasoning и возвращает пустой `content`).
 - Генерация вызывается только на содержательный вопрос и только после отправки (Enter/кнопка), не на каждое нажатие клавиши. Название модели, статья и простые фильтры обрабатываются обычным поиском. Вопросы про память/VRAM не отдаются модели: показывается «Недостаточно данных» и ссылка на `/calculator`.
 - Перед моделью строго применяются условия поиска; в промпт передаётся не более 5 релевантных фрагментов только из публичных материалов сайта, с ID и датами. Системная инструкция — дословно из ТЗ (§6.5).
 - Ответ модели проверяется: JSON-схема `{status, summary, recommendations, sourceIds, clarification}`, статус из допустимых, ≤3 рекомендаций, только ID найденных записей, рекомендации — только модели из выдачи, ≤100 слов, без URL и чисел, которых нет в переданных фрагментах/вопросе. При невалидном или неподтверждённом ответе показывается исходная выдача (`fallback`); ссылки, цены и характеристики UI берёт из записей сайта (`resolvedSources`), а не из текста модели.
@@ -133,20 +138,19 @@ npm run server
 
 - На телефоне фильтры открываются в выдвижной панели с числом результатов; карточка раскрывается почти на весь экран; сравнение поддерживает «Только различия» со счётчиком, закреплённые шапку таблицы и первый столбец, переключение пар из трёх выбранных моделей, удаление отдельной модели, «Очистить всё»; пустое состояние при <2 моделях, фокус-трап, Escape/фон, возврат фокуса. Панель сравнения показывается только на `/models`, не перекрывает контент (`padding-bottom` футера), учитывает `safe-area`, закрывается при уходе с маршрута.
 - Проверены 360, 390, 768 и 1440 px, обе темы (зимняя по умолчанию и светлая), клавиатура и `prefers-reduced-motion`. Смешанные подписи переведены на русский, технические термины поясняются в словаре.
+- **Шрифты:** IBM Plex Mono полностью заменён на **JetBrains Mono** (400/500/600/700, SIL OFL, кириллица); Manrope остаётся основным. Файлы `plexmono-*` удалены, `@font-face` обновлён, шрифт используется и в canvas-поле курсора.
+- **Поиск:** клик/тап по свободной области закрывает панель «Например» и результаты (клики внутри панели, поля и ответа помощника — нет); Escape и `?q=&skip=` сохранены, ответ помощника остаётся.
+- **Анимация:** у кнопок карточек («Сравнить», избранное, Hugging Face) и действий раскрытой карточки при нажатии (pointerdown/click/Enter/Space) проходит световое переливание `card-sheen` ~0.64 с; логика клика не меняется, карточка не раскрывается, `prefers-reduced-motion` отключает.
+- **Производительность:** у карточек убран `backdrop-filter` (осталось у раскрытия карточки, шапки и временных панелей), снежинок/гирлянд меньше (24+8+7 вместо 52+12+9), статика отдаётся в brotli/gzip с кэшем (JS 1.47 МБ → ~371 КБ br), PWA precache уменьшен с 46 файлов/4.6 МБ до 10/1.7 МБ, автоматический HF-refresh при загрузке страницы отключён (только вручную кнопкой «Обновить», с подсказкой об устаревшем снимке).
 
 ### §9. Превью ссылок
 
-- `title` — «dequant.io — подбор и сравнение нейросетей», description — по ТЗ; canonical, Open Graph и Twitter Card присутствуют в исходном HTML без выполнения JavaScript. Базовый домен — `VITE_SITE_URL` (по умолчанию `https://dequant.io`, пример в `.env.example`), временные туннели не зашиты.
-- Фирменное изображение `public/og-cover.png` — 1200 × 630, без фото накопителей. Проверяется тестом (`server/tests/link-preview.test.ts`).
-- Сайт на `HashRouter`: сервер не получает фрагмент после `#`, поэтому для всех hash-маршрутов отдаётся общее превью главной. Для индивидуальных превью предложены реальные серверные пути (см. ниже) с сохранением старых ссылок; сейчас они **не включены**.
-
-**Предложение по индивидуальным превью (не реализовано).** Сервер (или reverse proxy) может отдавать те же `index.html` для реальных путей:
-
-- `/models/:slug` — редакционная модель (`/models/openai-astra`) или онлайн-модель (`/models/online/<owner>/<name>`); `/learn/articles/:slug` — статья;
-- в HTML подставляются `title`, `description`, `og:url`, `og:image`, `twitter:*` из записи; `og:image` остаётся фирменным `og-cover.png` (или генерируется сервером);
-- ответ — тот же HTML, что и у приложения, плюс клиентский редирект на соответствующий hash-маршрут (`/#/models?model=...`, `/#/learn/articles/...`), чтобы старые hash-ссылки и редиректы `/local`, `/guides/:slug` продолжали работать;
-- `canonical` указывает на реальный путь, поэтому поисковики и мессенджеры получают индивидуальное превью без дублирования контента;
-- для hash-ссылок индивидуальное превью недостижимо на уровне сервера — это ограничение выбранного hash-роутинга; общее превью главной остаётся.
+- **Общее превью:** `title` «dequant.io — подбор и сравнение нейросетей», description, canonical, Open Graph и Twitter Card в исходном HTML без JavaScript; базовый домен — `VITE_SITE_URL=https://kubim.ru`; фирменная `og-cover.png` 1200×630.
+- **Индивидуальные превью включены:** `npm run build` генерирует **510 статических страниц** — 15 редакционных моделей (`/models/<id>/`), 484 онлайн-модели (`/models/online/<owner>/<repo>/`, регистр не важен), 11 статей (`/learn/articles/<slug>/`), с `title`, `description`, `canonical`, `og:*`, `twitter:*` и редиректом на рабочий hash-маршрут (`/#/models?model=...`, `/#/learn/articles/...`), плюс `<noscript>`-подсказка. Пути работают со слэшем и без, на GitHub Pages и на локальном сервере (резолвер `server/previews.ts` вызывается до `looksLikeAsset`, чтобы точки в именах вроде `kimi-k3.1-pro` не давали 404).
+- **Картинки:** 26 индивидуальных OG-карточек 1200×630 в `public/og/{models,articles}/` (генерируются шаблоном `scripts/preview-template/` через headless Chrome; при отсутствии Chrome/`--no-images` используется `og-cover.png`), для 484 онлайн-моделей — `og-cover.png`.
+- **SEO:** `sitemap.xml` (511 URL: главная + 510 preview; hash-разделы не дублируются) и `robots.txt` с `Sitemap` и `Disallow: /api/`; `canonical` ведёт на реальные пути `https://kubim.ru/...`.
+- **Старые ссылки:** hash-маршруты (`/#/models?model=...`), редиректы `/local`, `/guides`, `/guides/:slug` и прямые `/learn/articles/:slug` работают; `/models` и `/learn/articles` остаются SPA-fallback. Проверки: `server/tests/previews.test.ts` (24), `scripts/e2e/previews-check.mjs` (50/50), реальный сервер (`/models/openai-astra/`, `/learn/articles/local-model-formats/`, `/models/online/moonshotai/kimi-k3.1-pro/` — 200, `no-cache`, мета-теги).
+- **Не проверено:** реальная отправка в Telegram/WhatsApp/VK (мета-теги и картинки проверены по HTML/PNG), индексация Google/Яндекс, поведение установленного service worker с preview-путями.
 
 ## Локальный сервер и API
 
@@ -158,11 +162,16 @@ npm run server
 | `GET /api/status` | сводка: версия, движок калькулятора и статус Magnitude, помощник, вход, провайдеры (без секретов) |
 | `GET /api/calculator/variants` | справочный каталог вариантов, квантований, backend'ов и статус Magnitude |
 | `POST /api/calculator/assess` | оценка `dequant-reference` (успех / нехватка памяти / «Недостаточно данных») |
+| `GET /api/calculator/magnitude/status` | доступность Magnitude CLI 0.3.28 и сервиса `127.0.0.1:10100` (без тяжёлых вызовов) |
+| `GET /api/calculator/magnitude/overview` | железо этого ПК (CPU/RAM/диск/GPU), пресеты видеокарт, 8 рекомендованных моделей, семейства/архитектуры |
+| `GET /api/calculator/magnitude/model?repo=...` | все квантования модели с реальными вердиктами, памятью, контекстом, размещением и скоростью Magnitude |
+| `GET /api/calculator/magnitude/search?q=...` | поиск поддерживаемых моделей через Magnitude/Hugging Face |
+| `POST /api/calculator/magnitude/assess` | реальный вердикт Magnitude для локальной карты; для другой карты/CPU — `mode:'reference'` (`dequant-reference`, не Magnitude) |
 | `GET /api/assistant/status` | включён ли помощник и почему; лимиты; `testProvider` |
 | `POST /api/assistant/ask` | вопрос помощнику (`{query, ignored?}`), ответ/фолбэк/ошибки |
 | `/api/auth/*`, `/api/me/*` | OIDC-вход, сессия, избранное, профили оборудования |
 
-Безопасность: API отдаёт `Cache-Control: no-store`; статика — долгий `immutable`-кэш для `assets/`, `no-cache` для `index.html`/`sw.js`; выход за пределы `dist/` запрещён; JSON-тела ограничены; секреты (OIDC, ключ помощника) остаются на сервере. Статические маршруты без расширения получают SPA-fallback, отсутствующие ассеты — честный 404.
+Безопасность: API отдаёт `Cache-Control: no-store`; статика — долгий `immutable`-кэш для `assets/`, `no-cache` для `index.html`/`sw.js` и preview-страниц; выход за пределы `dist/` запрещён (включая `..`, `\`, NUL, `%2e%2e` в preview-путях); JSON-тела ограничены; секреты (OIDC, ключ помощника) остаются на сервере. Статические маршруты без расширения получают SPA-fallback, отсутствующие ассеты — честный 404. CORS для `/api/*` разрешён только явным origin'ам из `CORS_ALLOWED_ORIGINS` (`https://kubim.ru`, `https://www.kubim.ru`, `https://vladklp090.github.io`) и **без cookies** (`Allow-Credentials` не выставляется): вход и избранное работают только same-origin.
 
 ### Локальная сеть
 
@@ -174,20 +183,25 @@ New-NetFirewallRule -DisplayName "dequant.io 3030" -Direction Inbound -Protocol 
 
 Адрес для входа с другого устройства — `http://<IP-этого-компьютера>:3030`. Для OIDC-входа через Google укажите в настройках OAuth-клиента redirect URI `<AUTH_BASE_URL>/api/auth/callback/google`, где `AUTH_BASE_URL` совпадает с адресом, по которому открыт сайт.
 
+Публичный доступ с ПК: `tailscale funnel --bg 3030` поднимает HTTPS `https://<машина>.<tailnet>.ts.net/` (в этой среде — `https://vladi.tail2e855a.ts.net/`), проксируя локальный сервер со всеми API. Это временный/технический адрес для API и проверок; домен kubim.ru — ниже.
+
 ## Переменные окружения
 
 Полный пример — `.env.example`. Кратко:
 
 | Переменная | Назначение |
 | --- | --- |
-| `VITE_SITE_URL` | публичный базовый URL для canonical/OG/Twitter (по умолчанию `https://dequant.io`) |
+| `VITE_SITE_URL` | публичный базовый URL для canonical/OG/Twitter/sitemap/preview; для kubim.ru — `https://kubim.ru` |
+| `VITE_API_BASE` | базовый URL API для кросс-доменной сборки (GitHub Pages → `https://vladi.tail2e855a.ts.net`); локально пусто |
+| `CORS_ALLOWED_ORIGINS` | origin'ы для кросс-доменных запросов к `/api/*` (без cookies); по умолчанию kubim.ru, www.kubim.ru, vladklp090.github.io |
 | `HOST`, `PORT` | адрес локального сервера (по умолчанию `127.0.0.1:3030`) |
 | `DEQUANT_DB_PATH` | файл локальной SQLite-БД (по умолчанию `.data/dequant.sqlite`) |
 | `AUTH_BASE_URL` | публичный адрес сервера для redirect URI OIDC |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | вход через Google (OIDC) |
 | `OIDC_PROVIDERS` | JSON-массив дополнительных OIDC-провайдеров |
-| `ASSISTANT_ENABLED`, `ASSISTANT_PROVIDER`, `ASSISTANT_MODEL`, `ASSISTANT_BASE_URL`, `ASSISTANT_API_KEY`, `ASSISTANT_TIMEOUT_MS`, `ASSISTANT_MAX_QUESTION_CHARS`, `ASSISTANT_RATE_LIMIT_PER_MINUTE`, `ASSISTANT_RATE_LIMIT_PER_HOUR`, `ASSISTANT_MAX_OUTPUT_TOKENS` | помощник (по умолчанию выключен) |
-| `MAGNITUDE_ASSESS_BIN` | путь к собранному `magnitude-assess`, если он появится |
+| `ASSISTANT_ENABLED`, `ASSISTANT_PROVIDER`, `ASSISTANT_MODEL`, `ASSISTANT_BASE_URL`, `ASSISTANT_API_KEY`, `ASSISTANT_REASONING_EFFORT`, `ASSISTANT_TIMEOUT_MS`, `ASSISTANT_MAX_QUESTION_CHARS`, `ASSISTANT_RATE_LIMIT_PER_MINUTE`, `ASSISTANT_RATE_LIMIT_PER_HOUR`, `ASSISTANT_MAX_OUTPUT_TOKENS` | помощник; локально — Qwen3.5 4B через Magnitude (`openai-compatible`, `reasoning_effort=none`); по умолчанию выключен |
+| `MAGNITUDE_CLI_BIN`, `MAGNITUDE_SERVICE_URL`, `MAGNITUDE_CACHE_TTL_MS`, `MAGNITUDE_SERVICE_PROBE` | настоящий калькулятор: путь к CLI Magnitude 0.3.28 (авто-поиск), адрес сервиса (`http://127.0.0.1:10100`), TTL кэша (20 с) |
+| `MAGNITUDE_ASSESS_BIN` | устаревший путь к отдельному `magnitude-assess` (совместимость) |
 
 ## Структура
 
@@ -195,44 +209,68 @@ New-NetFirewallRule -DisplayName "dequant.io 3030" -Direction Inbound -Protocol 
 - `src/components/` — интерфейс: hero и умный поиск, каталог и фильтры, карточки и раскрывающаяся панель модели, сравнение, калькулятор, панель помощника, меню входа, шапка/подвал.
 - `src/data/` — редакционные модели, онлайн-снимок, статьи, таксономия знаний, инструменты, варианты для калькулятора.
 - `src/lib/` — поиск, каталог, клиент калькулятора (`src/lib/calculator/`), типы и клиент помощника, клиент авторизации.
+- `src/lib/apiBase.ts` — `VITE_API_BASE` для кросс-доменной сборки; `server/previews.ts` — резолвер preview-страниц; `server/lib/compress.ts` — brotli/gzip.
 - `src/hooks/`, `src/context/` — темы, каталог, онлайн-снимок, избранное, вход.
-- `server/` — локальный сервер: `lib/router.ts`, `app.ts`, `config.ts`, `calculator/`, `assistant/`, `db/`, `auth/`, `tests/`, `scripts/`.
-- `scripts/e2e/` — браузерный CDP-харнесс (`run.mjs`, `scenarios/*`, `lib/*`), серверная проверка `server-check.mjs`, `README.md`; отчёт последнего прогона — `scripts/e2e/REPORT.md` (артефакты не коммитятся); `scripts/refresh-online-models.mjs` — обновление снимка HF.
-- `public/` — логотипы, изображения статей, шрифты, data-файлы, `og-cover.png`.
+- `server/` — локальный сервер: `lib/router.ts`, `app.ts`, `config.ts`, `calculator/` (включая `magnitude-local.ts`), `assistant/`, `db/`, `auth/`, `previews.ts`, `tests/`, `scripts/`.
+- `scripts/e2e/` — браузерный CDP-харнесс (`run.mjs`, `scenarios/*`, `lib/*`), серверная проверка `server-check.mjs`, проверка превью `previews-check.mjs`, `README.md`; отчёт последнего прогона — `scripts/e2e/REPORT.md` (артефакты не коммитятся); `scripts/refresh-online-models.mjs` — обновление снимка HF.
+- `scripts/generate-previews.mjs`, `scripts/preview-template/` — генератор 510 preview-страниц, 26 OG-карточек, sitemap и robots (описание — `scripts/preview-template/README.md`).
+- `public/` — логотипы, изображения статей, шрифты (Manrope + JetBrains Mono), data-файлы, `og-cover.png`, `og/{models,articles}/` (26 карточек), `CNAME` (`kubim.ru`).
+- `.github/workflows/deploy.yml` — сборка и публикация на GitHub Pages с `VITE_SITE_URL=https://kubim.ru` и `VITE_API_BASE=https://vladi.tail2e855a.ts.net`.
 - `CHANGELOG.md` — патч-ноуты по версиям.
 
 ## Проверка
 
-Результаты финального прогона (18–19 декабря 2026, Windows, Node 26.15 для тестов/e2e; калькулятор дополнительно проверен на Node 22.14):
+Результаты финального прогона (19 декабря 2026, Windows, Node 26.15 для сервера/тестов/e2e; реальный Magnitude CLI работает из Node 24+, под Node 22 проверены сборка, preview-генератор и справочный калькулятор):
 
 | Проверка | Команда | Результат |
 | --- | --- | --- |
-| Серверные тесты | `npm test` | **126/126 pass**, 0 fail (6 наборов, ~5–7 с): конфигурация; статика/SPA/кэш/API-404; интеграция API; калькулятор (30 тестов: успех, нехватка VRAM/RAM/диска, «Недостаточно данных», dense/MoE, стриминг, Magnitude-адаптер, 400-валидация); помощник (40 тестов: подбор, сравнение, термины, пустая выдача, противоречия, инъекции в вопросе и фрагменте, выдуманные ID/URL/числа, таймаут/500/мусор, 429/400/405, disabled/stub/production); БД (27 тестов: миграции, checksum, production-guard, seed 499/11, идемпотентность, `(provider, subject)`, отсутствие merge по email, сессии, полный OIDC-поток с fake-провайдером, изоляция A/B, CSRF, лимиты); превью ссылок; целостность данных и поиска |
-| Браузерный E2E (статика) | `npm run test:e2e` | **554/554 pass**, 0 fail: home 48, search 70, catalog 85, card 56, compare 110, journey 51, responsive 56, calculator 78; Chrome 159 headless, 360/390/768/1440 px, обе темы, клавиатура, reduced-motion; 49 PNG + `last-run.json` + `REPORT.md` в `scripts/e2e/artifacts/` (исключены из git) |
-| Браузерный E2E (сервер) | `npm run test:e2e:server` | **18/18 pass**: fake OIDC login → имя в шапке → лайк → `GET/PUT /api/me/favorites` → выход → `/api/auth/me` 401 → localStorage сохранён; `/calculator` через API («dequant-reference · не Magnitude», «расчёт на сервере», «Скорость не выводится», Magnitude unavailable, «Недостаточно данных» без VRAM/RAM); помощник на stub (пометка «Тестовый провайдер», ответ с источниками-ссылками, VRAM-вопрос → «Недостаточно данных» + `#/calculator`) |
-| Сборка и типы | `npm run build` | `tsc -b` (app, node, server) без ошибок + Vite-сборка; итоговая сборка — `dist/assets/index-0XNTuNId.js` / `index-z6j1qxaE.css` |
+| Серверные тесты | `npm test` | **196/196 pass**, 0 fail (6 наборов, ~13 с): прежние 126 + настоящий калькулятор Magnitude **41** (разбор hardware/recommend/show, Fits/DoesNotFit/Unsupported, GPU-пресеты, кэш, таймаут/ошибка CLI, API-эндпоинты, неизменность старых, smoke на реальном `models show`), preview-страницы **24** (510 страниц, мета, canonical, redirect, sitemap/robots, безопасность имён, Chrome-рендер OG), сжатие **5** (br/gzip, Vary, HEAD, identity-fallback, LRU) |
+| Браузерный E2E (статика) | `npm run test:e2e` | **573/573 pass**, 0 fail: home 48, search 70, catalog 85, card 56, compare 110, journey 51, responsive 56, **calculator 97** (обе вкладки, fallback без API, 360/768/1440, обе темы); Chrome 159 headless; 53 PNG + `last-run.json` в `scripts/e2e/artifacts/` |
+| Браузерный E2E (сервер) | `npm run test:e2e:server` | **20/20 pass**: fake OIDC (вход/лайк/синхронизация/выход/401/localStorage), калькулятор (вкладка Magnitude 0.3.28 доступна, показана видеокарта этого ПК, справочный расчёт через API: `dequant-reference · не Magnitude`, «на сервере», скорость не выводится, «Недостаточно данных» без VRAM/RAM), помощник на stub |
+| Превью | `node --experimental-strip-types scripts/e2e/previews-check.mjs` | **50/50**: корень и подпапка, HTTP без JS (мета-теги), реальные PNG 1200×630, редирект preview → hash, старые hash-ссылки, каталог, no-JS-подсказка |
+| Сборка и типы | `npm run build` | `tsc -b` без ошибок + Vite + preview-генератор: **510** страниц, sitemap **511** URL, **26** OG-картинок; итог `dist/assets/index-Dh76EOEO.js` / `index--8A7iOux.css`; JS 1.47 МБ → 425 КБ gzip / ~371 КБ br |
 | Линт | `npm run lint` | 0 ошибок, 0 предупреждений (ESLint по `src/`, `server/`, `scripts/`) |
-| Оценка помощника | `npm run assistant:eval` | **16/16** кейсов на stub (офлайн), задержка avg ~37 мс / p95 ~227 мс, промпт avg 6379 / max 7820 символов, RSS 89→104 МБ; реальная модель не скачивалась |
+| Оценка помощника | `npm run assistant:eval` + живой Qwen | stub: **16/16**, avg 29 мс / p95 187 мс, промпт avg 6388 / max 7820; **живой Qwen3.5 4B через Magnitude**: вопрос про код → `modelCalled=true`, `route=generated`, валидный JSON, рекомендации `anthropic-fable` + `openai-astra`, 2.2–4.4 с, `testProvider=false` |
 | БД CLI | `npm run db:migrate`, `npm run db:seed` | миграция `001_init.sql` (v1); seed: 499 моделей, 11 статей, 31 тег, 1208 связей, 586 источников, 1040 связей, 40 связей статей, 15 сервисов, 26 тарифов, FK-нарушений 0; в `NODE_ENV=production` миграция отказывает; авто-seed вне production при пустой БД |
 
-Известные проблемы, найденные и исправленные по ходу финальной проверки: skip-link под HashRouter вёл на 404; Escape в поиске очищал поле; потеря поиска при возврате с карточки; «Бесплатно»/«Диаризация»/VRAM не обрабатывались строго; сравнение было только для редакционных моделей; счётчик «Отличий» расходился с видимой таблицей ссылок; ложная прокрутка к якорям каталога; гонка синхронизации избранного при клике во время входа. Все закреплены проверками (см. `scripts/e2e/REPORT.md` и тесты).
+Известные проблемы, найденные и исправленные по ходу проверок: skip-link под HashRouter вёл на 404; Escape в поиске очищал поле; потеря поиска при возврате с карточки; «Бесплатно»/«Диаризация»/VRAM не обрабатывались строго; сравнение было только для редакционных моделей; счётчик «Отличий» расходился с видимой таблицей ссылок; ложная прокрутка к якорям каталога; гонка синхронизации избранного при клике во время входа; клик вне поиска не закрывал «Например»; 24 карточки с `backdrop-filter` и лишний снег давали длинные кадры; авто-HF-refresh при загрузке; сервер не сжимал 1.3 МБ JS; в `server-check` ожидался старый калькулятор без вкладок. Все закреплены проверками.
 
 ## Ограничения и честные оговорки
 
-- Калькулятор не является Magnitude: ядро не собрано, скорость не выводится, размеры квантованных весов — оценка по битам/параметр. Никакие результаты не маркируются как Magnitude.
-- Помощник по умолчанию выключен; реальная модель `Qwen/Qwen3-4B-Instruct-2507` в этой среде не скачивалась и не запускалась — проверены адаптер, валидация, лимиты и fallback с подменным провайдером. Для реального ответа нужен OpenAI-совместимый сервер с моделью и явное включение.
-- Вход через реальных провайдеров (Google и др.) не проверялся без учётных данных: проверен полный OIDC-поток с локальным fake-провайдером. Пока провайдеры не настроены, кнопок входа нет.
+- **Magnitude:** используется установленный Magnitude 0.3.28 (Desktop/CLI, готовые бинарники; исходники не собирались — Rust-тулчейна в среде нет). Реальный расчёт доступен только для этого ПК и только для поддерживаемых архитектур; скорость — оценка Magnitude по измерениям, а не замер генерации. Для другой видеокарты/CPU показывается справочная оценка `dequant-reference`, скорость для неё не оценивается. Под Node 22 CLI Magnitude не видит сервис — нужен Node 24+.
+- **Qwen:** `qwen3.safetensors` (Qwen3-0.6B, 28 слоёв, hidden 1024, BF16) в Magnitude 0.3.28 не запускается — архитектура `qwen3` не поддерживается, а формат требует GGUF/токенизатор. Файл не изменялся. Вместо него скачана и работает **Qwen3.5 4B** (Q5_K_M, 16K контекст, `reasoning_effort=none`); живой ответ проверен, полный 16-кейсовый eval на живой модели не прогонялся. Для загрузки 4B нужно ~5 ГБ свободной VRAM: при открытом ComfyUI/браузере возможен `memory_shortage` (тогда помощник возвращает обычный поиск). Модель 2B Q6_K скачивалась как запасной вариант, но в итоге не установлена.
+- **Помощник:** в репозитории по умолчанию выключен; на этом ПК включён через локальный `.env` (в git не попадает). На GitHub Pages API помощника/калькулятора идёт на ПК владельца через Tailscale Funnel: если ПК выключен/не в сети, сайт продолжает работать, помощник показывает fallback, справочный калькулятор считает в браузере.
+- **Вход и избранное:** на GitHub Pages (kubim.ru) серверный вход и синхронизация избранного недоступны (работают только same-origin; гостевые сценарии и localStorage — работают). Реальные Google/OIDC-провайдеры не проверялись без секретов: проверен полный OIDC-поток с локальным fake-провайдером. Пока провайдеры не настроены, кнопок входа нет.
 - Онлайн-срез Hugging Face не содержит лицензий, языков, требований к памяти, стоимости и признака диаризации; сайт показывает «Нет данных» и не домысливает. Бенчмарки онлайн-среза не подтверждены Hub и требуют явного opt-in.
 - Часть групп фильтров из §2 (язык, стоимость и единица тарифа, доступность из России и способы оплаты, лицензия и коммерческое использование, сложность, CPU/RAM/VRAM, языки/таймкоды/диаризация речи, разрешение/редактирование/референсы изображений, документы и вызов инструментов) не реализована, потому что этих структурированных данных нет в текущих источниках; по требованию «скрывай фильтры без данных» такие группы не выводятся, а карточки честно показывают «Нет данных». Онлайн-снимок не сохраняет language/license/tags из Hub — это возможное расширение источников, а не выдуманные значения.
 - В диалоге сравнения показана «Цена доступа» (тариф/подписка) и ссылка на первоисточник; цена API за токены выводится в раскрытой карточке и таблице рейтинга, но не отдельной строкой сравнения — это осознанное ограничение объёма строк (16 строк, проверяются e2e).
-- Индивидуальные серверные превью (`/models/:slug`, `/learn/articles/:slug`) описаны как предложение и не включены; превью общее для hash-маршрутов.
-- Прогнозы калькулятора не проверялись на реальном оборудовании; для точных цифр нужны замеры на целевой машине и собранное ядро Magnitude.
+- Индивидуальные превью включены для 510 реальных путей (`/models/<id>/`, `/models/online/<owner>/<repo>/`, `/learn/articles/<slug>/`); для hash-ссылок мессенджеры по-прежнему получают общее превью главной. Реальная отправка в Telegram/WhatsApp/VK не проверялась (проверены HTML-мета и PNG); для 484 онлайн-моделей используется общая `og-cover.png`. Индексация Google/Яндекс и работа установленного service worker с preview-путями не проверялись.
+- Домен и HTTPS: kubim.ru ещё не направлен на GitHub Pages (нужны DNS-записи в reg.ru); после DNS — включение HTTPS и проверка сертификата. API на kubim.ru доступен, только пока включён ПК с Tailscale Funnel (`https://vladi.tail2e855a.ts.net`).
+- Производительность: длинные кадры в зимней теме/на `/models` уменьшены (убраны 24 `backdrop-filter` с карточек, меньше снега, сжатие, лёгкий precache), но замеры на слабых устройствах/других браузерах не проводились; `RankingSection` с ECharts остаётся тяжёлым местом `/models`.
+- Прогнозы калькулятора для других ПК и реальные замеры скорости не проверялись; для точных цифр нужны измерения на целевой машине.
 
 ## Деплой
 
-### GitHub Pages
+### kubim.ru: GitHub Pages + API на ПК через Tailscale Funnel
 
-В репозитории есть workflow `.github/workflows/deploy.yml`: при пуше в `main` он собирает проект и публикует `dist/` на GitHub Pages. Во вкладке репозитория **Settings → Pages** источником нужно выбрать **GitHub Actions**.
+Архитектура: **статика** (`dist/`, 510 preview-страниц, sitemap, OG) публикуется на GitHub Pages; **API** (настоящий калькулятор Magnitude, помощник Qwen, справочный калькулятор) остаётся на ПК владельца и доступно по HTTPS через Tailscale Funnel. Фронтенд для сборки на GitHub Pages получает `VITE_API_BASE=https://vladi.tail2e855a.ts.net`; локальная сборка/сервер используют same-origin. Вход и избранное на kubim.ru не синхронизируются с сервером (CORS без cookies), гостевые сценарии работают.
+
+Что уже сделано:
+
+1. `.github/workflows/deploy.yml` при пуше в `main` собирает проект (`VITE_SITE_URL=https://kubim.ru`, `SITE_URL=https://kubim.ru`, `VITE_API_BASE=https://vladi.tail2e855a.ts.net`) и публикует `dist/` на GitHub Pages (Source: GitHub Actions; Pages уже включён, HTTPS enforced).
+2. `public/CNAME` = `kubim.ru`; custom domain `kubim.ru` прописан в настройках Pages; сайт доступен на `https://vladklp090.github.io/dequant.io/` (и preview-страницы на нём работают).
+3. `tailscale funnel --bg 3030` на ПК отдаёт `https://vladi.tail2e855a.ts.net/` (статика + API + Qwen3.5 4B + Magnitude); `CORS_ALLOWED_ORIGINS` разрешает `https://kubim.ru`, `https://www.kubim.ru`, `https://vladklp090.github.io`.
+
+Что осталось (DNS в reg.ru): у kubim.ru сейчас NS `ns1.hosting.reg.ru`/`ns2.hosting.reg.ru` и A-запись `31.31.196.17` (парковка), хостинга нет. Нужно:
+
+1. Войти в reg.ru → «Мои домены и услуги» → kubim.ru → «DNS-серверы и управление зоной» → **Изменить** и указать бесплатные DNS Рег.ру: `ns1.reg.ru`, `ns2.reg.ru` (без хостинга zone-редактор доступен именно на этих NS; см. [инструкцию Рег.ру](https://help.reg.ru/support/dns-servery-i-nastroyka-zony/rabota-s-dns-serverami/kak-privyazat-domen-k-storonnemu-hostingu)).
+2. В редакторе зоны удалить старые A-записи `@` и `www` → `31.31.196.17`, добавить:
+   - A `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (TTL 3600);
+   - CNAME `www` → `vladklp090.github.io` (TTL 3600);
+   - TXT `@` `v=spf1 ...` можно оставить (почта не настроена).
+3. После обновления DNS (обычно 2–4 часа, до 24 ч) в GitHub → Settings → Pages проверить домен и включить **Enforce HTTPS** (сертификат GitHub выдаёт после появления DNS; `https://kubim.ru` → 200). При необходимости GitHub попросит TXT `_github-pages-challenge-vladklp090.kubim.ru`.
+
+Проверка после DNS: `https://kubim.ru/` (статика), `https://kubim.ru/models/openai-astra/` (preview), `https://kubim.ru/calculator` (реальный Magnitude через API ПК), поиск → помощник (Qwen3.5 4B). Локальный запасной вход: `https://vladi.tail2e855a.ts.net/`.
 
 ### Свой сервер
 
