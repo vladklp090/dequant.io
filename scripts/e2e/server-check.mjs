@@ -4,7 +4,7 @@
 // Сервер (server/index.ts) и fake OIDC поднимаются на свободных портах;
 // БД — временная в .tmp/, после прогона удаляется.
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchChrome, killChrome, getFreePort, Cdp, sleep } from './lib/cdp.mjs'

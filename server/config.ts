@@ -30,6 +30,8 @@ export interface AssistantConfig {
   rateLimitPerMinute: number
   rateLimitPerHour: number
   maxOutputTokens: number
+  /** Необязательный reasoning_effort для провайдера (например, none для Qwen3.5). */
+  reasoningEffort: string
   stubAllowed: boolean
 }
 
@@ -53,6 +55,8 @@ export interface ServerConfig {
   host: string
   port: number
   siteUrl: string
+  /** Origin'ы, которым разрешены кросс-доменные запросы к публичному API. */
+  corsOrigins: string[]
   distDir: string
   dbPath: string
   auth: AuthConfig
@@ -64,6 +68,7 @@ export const MAGNITUDE_COMMIT = '7132818c0645d32422e8725c2b9d71d71d10bbe3'
 export const ASSISTANT_DEFAULT_MODEL = 'Qwen/Qwen3-4B-Instruct-2507'
 export const DEFAULT_SITE_URL = 'https://dequant.io'
 export const DEFAULT_DB_PATH = '.data/dequant.sqlite'
+export const DEFAULT_CORS_ORIGINS = 'https://kubim.ru,https://www.kubim.ru,https://vladklp090.github.io'
 
 const PROVIDER_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/
 
@@ -189,6 +194,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, options: LoadCo
     rateLimitPerMinute: Math.max(1, Math.floor(numberValue(env.ASSISTANT_RATE_LIMIT_PER_MINUTE, 6))),
     rateLimitPerHour: Math.max(1, Math.floor(numberValue(env.ASSISTANT_RATE_LIMIT_PER_HOUR, 40))),
     maxOutputTokens: Math.max(64, Math.floor(numberValue(env.ASSISTANT_MAX_OUTPUT_TOKENS, 512))),
+    reasoningEffort: stringValue(env.ASSISTANT_REASONING_EFFORT).toLowerCase(),
     stubAllowed,
   }
 
@@ -197,6 +203,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, options: LoadCo
     host,
     port,
     siteUrl,
+    corsOrigins: stringValue(env.CORS_ALLOWED_ORIGINS, DEFAULT_CORS_ORIGINS)
+      .split(',')
+      .map(origin => origin.trim().replace(/\/+$/, ''))
+      .filter(origin => /^https?:\/\/[^/\s]+$/i.test(origin)),
     distDir: path.resolve(cwd, stringValue(env.DIST_DIR, 'dist')),
     dbPath,
     auth: {

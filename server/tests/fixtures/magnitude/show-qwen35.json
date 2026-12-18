@@ -1,0 +1,367 @@
+{
+  "inspection": {
+    "source": {
+      "_tag": "HuggingFace",
+      "repository": "unsloth/Qwen3.5-4B-GGUF",
+      "commit": "e87f176479d0855a907a41277aca2f8ee7a09523"
+    },
+    "displayName": "Qwen3.5 4B",
+    "license": "apache-2.0",
+    "variantOf": "hf:unsloth/Qwen3.5-4B-MTP-GGUF/Qwen3.5-4B-UD-Q4_K_XL.gguf",
+    "developer": {
+      "lab": "alibaba",
+      "name": "Alibaba",
+      "country": "CN"
+    },
+    "versions": [
+      {
+        "label": "BF16",
+        "modelId": "hf:unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-BF16.gguf",
+        "files": [
+          "Qwen3.5-4B-BF16.gguf"
+        ],
+        "sizeBytes": 8424393632,
+        "downloadBytes": 9096817248,
+        "assessment": {
+          "_tag": "DoesNotFit",
+          "profile": {
+            "contextLength": 262144
+          },
+          "shortfall": {
+            "contextLength": 32768
+          },
+          "totalRequiredBytes": 12622668775,
+          "deficitBytes": 2293091652
+        },
+        "recommended": false
+      },
+      {
+        "label": "Q3_K_S",
+        "modelId": "hf:unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q3_K_S.gguf",
+        "files": [
+          "Qwen3.5-4B-Q3_K_S.gguf"
+        ],
+        "sizeBytes": 2105791648,
+        "downloadBytes": 2778215264,
+        "assessment": {
+          "_tag": "Fits",
+          "profile": {
+            "contextLength": 262144
+          },
+          "served": {
+            "contextLength": 131072
+          },
+          "memory": {
+            "totalRequiredBytes": 8952682993,
+            "requiredSystemMemoryBytes": 1749048429,
+            "breakdown": {
+              "weightsBytes": 2954896256,
+              "contextBytes": 2749763136,
+              "overheadBytes": 3248023601
+            }
+          },
+          "residency": {
+            "_tag": "Resident",
+            "performance": {
+              "_tag": "Estimated",
+              "samples": [
+                {
+                  "contextTokens": 25000,
+                  "estimatedTokensPerSecond": 186.35462886216732
+                },
+                {
+                  "contextTokens": 50000,
+                  "estimatedTokensPerSecond": 154.43461145379635
+                },
+                {
+                  "contextTokens": 75000,
+                  "estimatedTokensPerSecond": 131.85599147526116
+                },
+                {
+                  "contextTokens": 131072,
+                  "estimatedTokensPerSecond": 99.30009791718685
+                }
+              ]
+            }
+          },
+          "placement": {
+            "deviceBytes": 3441416192,
+            "hostBytes": 0,
+            "diskBytes": 0,
+            "lookupDiskBytes": 0
+          }
+        },
+        "recommended": false,
+        "drafter": {
+          "category": "CuratedDrafter",
+          "reference": {
+            "_tag": "HuggingFace",
+            "repository": "magnitudedev/Qwen3.5-4B-DFlash-GGUF",
+            "commit": "0094e74a88676605d53b79c7c3d26096335c9746",
+            "path": "Qwen3.5-4B-DFlash-Q8_0.gguf"
+          },
+          "name": "Magnitude DFlash for Qwen3.5 4B",
+          "label": "Trained for Qwen3.5 4B",
+          "sizeBytes": 685134176,
+          "lineage": "Lineage",
+          "verdict": {
+            "_tag": "Bound",
+            "method": {
+              "_tag": "DFlash"
+            },
+            "memoryBytes": 1856809018
+          },
+          "automatic": true,
+          "onThisComputer": true,
+          "method": {
+            "_tag": "DFlash"
+          }
+        }
+      },
+      {
+        "label": "Q4_K_M",
+        "modelId": "hf:unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_K_M.gguf",
+        "files": [
+          "Qwen3.5-4B-Q4_K_M.gguf"
+        ],
+        "sizeBytes": 2740937888,
+        "downloadBytes": 3413361504,
+        "assessment": {
+          "_tag": "Fits",
+          "profile": {
+            "contextLength": 262144
+          },
+          "served": {
+            "contextLength": 131072
+          },
+          "memory": {
+            "totalRequiredBytes": 9602048798,
+            "requiredSystemMemoryBytes": 1767171482,
+            "breakdown": {
+              "weightsBytes": 3585909632,
+              "contextBytes": 2749763136,
+              "overheadBytes": 3266376030
+            }
+          },
+          "residency": {
+            "_tag": "Resident",
+            "performance": {
+              "_tag": "Estimated",
+              "samples": [
+                {
+                  "contextTokens": 25000,
+                  "estimatedTokensPerSecond": 186.35462886216732
+                },
+                {
+                  "contextTokens": 50000,
+                  "estimatedTokensPerSecond": 154.43461145379635
+                },
+                {
+                  "contextTokens": 75000,
+                  "estimatedTokensPerSecond": 131.8559914752612
+                },
+                {
+                  "contextTokens": 131072,
+                  "estimatedTokensPerSecond": 99.30009791718685
+                }
+              ]
+            }
+          },
+          "placement": {
+            "deviceBytes": 4076562432,
+            "hostBytes": 0,
+            "diskBytes": 0,
+            "lookupDiskBytes": 0
+          }
+        },
+        "recommended": false,
+        "drafter": {
+          "category": "CuratedDrafter",
+          "reference": {
+            "_tag": "HuggingFace",
+            "repository": "magnitudedev/Qwen3.5-4B-DFlash-GGUF",
+            "commit": "0094e74a88676605d53b79c7c3d26096335c9746",
+            "path": "Qwen3.5-4B-DFlash-Q8_0.gguf"
+          },
+          "name": "Magnitude DFlash for Qwen3.5 4B",
+          "label": "Trained for Qwen3.5 4B",
+          "sizeBytes": 685134176,
+          "lineage": "Lineage",
+          "verdict": {
+            "_tag": "Bound",
+            "method": {
+              "_tag": "DFlash"
+            },
+            "memoryBytes": 1856809018
+          },
+          "automatic": true,
+          "onThisComputer": true,
+          "method": {
+            "_tag": "DFlash"
+          }
+        }
+      },
+      {
+        "label": "Q8_0",
+        "modelId": "hf:unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q8_0.gguf",
+        "files": [
+          "Qwen3.5-4B-Q8_0.gguf"
+        ],
+        "sizeBytes": 4482403488,
+        "downloadBytes": 5154827104,
+        "assessment": {
+          "_tag": "Fits",
+          "profile": {
+            "contextLength": 262144
+          },
+          "served": {
+            "contextLength": 65536
+          },
+          "memory": {
+            "totalRequiredBytes": 9779851209,
+            "requiredSystemMemoryBytes": 1503623205,
+            "breakdown": {
+              "weightsBytes": 5199268256,
+              "contextBytes": 1810316896,
+              "overheadBytes": 2770266057
+            }
+          },
+          "residency": {
+            "_tag": "Resident",
+            "performance": {
+              "_tag": "Estimated",
+              "samples": [
+                {
+                  "contextTokens": 25000,
+                  "estimatedTokensPerSecond": 181.1876854734397
+                },
+                {
+                  "contextTokens": 50000,
+                  "estimatedTokensPerSecond": 150.8691966857504
+                },
+                {
+                  "contextTokens": 65536,
+                  "estimatedTokensPerSecond": 136.66081251595796
+                }
+              ]
+            }
+          },
+          "placement": {
+            "deviceBytes": 5818028032,
+            "hostBytes": 0,
+            "diskBytes": 0,
+            "lookupDiskBytes": 0
+          }
+        },
+        "recommended": true,
+        "drafter": {
+          "category": "CuratedDrafter",
+          "reference": {
+            "_tag": "HuggingFace",
+            "repository": "magnitudedev/Qwen3.5-4B-DFlash-GGUF",
+            "commit": "0094e74a88676605d53b79c7c3d26096335c9746",
+            "path": "Qwen3.5-4B-DFlash-Q8_0.gguf"
+          },
+          "name": "Magnitude DFlash for Qwen3.5 4B",
+          "label": "Trained for Qwen3.5 4B",
+          "sizeBytes": 685134176,
+          "lineage": "Lineage",
+          "verdict": {
+            "_tag": "Bound",
+            "method": {
+              "_tag": "DFlash"
+            },
+            "memoryBytes": 1856809018
+          },
+          "automatic": true,
+          "onThisComputer": true,
+          "method": {
+            "_tag": "DFlash"
+          }
+        }
+      },
+      {
+        "label": "UD-Q8_K_XL",
+        "modelId": "hf:unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-UD-Q8_K_XL.gguf",
+        "files": [
+          "Qwen3.5-4B-UD-Q8_K_XL.gguf"
+        ],
+        "sizeBytes": 5952048288,
+        "downloadBytes": 6624471904,
+        "assessment": {
+          "_tag": "Fits",
+          "profile": {
+            "contextLength": 262144
+          },
+          "served": {
+            "contextLength": 49152
+          },
+          "memory": {
+            "totalRequiredBytes": 10294165582,
+            "requiredSystemMemoryBytes": 1946645002,
+            "breakdown": {
+              "weightsBytes": 6613202320,
+              "contextBytes": 1095321408,
+              "overheadBytes": 2585641854
+            }
+          },
+          "residency": {
+            "_tag": "Resident",
+            "performance": {
+              "_tag": "Estimated",
+              "samples": [
+                {
+                  "contextTokens": 25000,
+                  "estimatedTokensPerSecond": 62.25635342425055
+                },
+                {
+                  "contextTokens": 49152,
+                  "estimatedTokensPerSecond": 51.73964587180459
+                }
+              ]
+            }
+          },
+          "placement": {
+            "deviceBytes": 6613485568,
+            "hostBytes": 0,
+            "diskBytes": 0,
+            "lookupDiskBytes": 0
+          }
+        },
+        "recommended": false
+      }
+    ],
+    "selectedVersion": "Q8_0",
+    "projector": {
+      "path": "mmproj-F16.gguf",
+      "sizeBytes": 672423616
+    }
+  },
+  "drafters": [
+    {
+      "category": "CuratedDrafter",
+      "reference": {
+        "_tag": "HuggingFace",
+        "repository": "magnitudedev/Qwen3.5-4B-DFlash-GGUF",
+        "commit": "0094e74a88676605d53b79c7c3d26096335c9746",
+        "path": "Qwen3.5-4B-DFlash-Q8_0.gguf"
+      },
+      "name": "Magnitude DFlash for Qwen3.5 4B",
+      "label": "Trained for Qwen3.5 4B",
+      "sizeBytes": 685134176,
+      "lineage": "Lineage",
+      "verdict": {
+        "_tag": "Bound",
+        "method": {
+          "_tag": "DFlash"
+        },
+        "memoryBytes": 1859067018
+      },
+      "automatic": true,
+      "onThisComputer": true,
+      "method": {
+        "_tag": "DFlash"
+      }
+    }
+  ]
+}

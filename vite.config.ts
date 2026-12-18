@@ -25,7 +25,11 @@ export default defineConfig(({ mode }) => {
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
+      // В precache попадают только код/разметка/манифест, иконки и каталог
+      // редакционных моделей. Тяжёлые картинки статей, логотипы и шрифты
+      // (≈4 МиБ) не precache'ятся — они кэшируются в runtimeCache по мере
+      // использования, чтобы первый заход не скачивал их все сразу.
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'data/models.json'],
       manifest: {
         name: 'dequant.io — подбор и сравнение нейросетей',
         short_name: 'dequant.io',
@@ -42,17 +46,40 @@ export default defineConfig(({ mode }) => {
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,jpg,svg,ttf,json,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html}'],
         globIgnores: ['data/online-models.json'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: null,
         skipWaiting: true,
         clientsClaim: true,
-        runtimeCaching: [{
-          urlPattern: ({ request }) => request.mode === 'navigate',
-          handler: 'NetworkFirst',
-          options: { cacheName: 'aitbc-pages', networkTimeoutSeconds: 4 },
-        }],
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'aitbc-pages', networkTimeoutSeconds: 4 },
+          },
+          {
+            // Шрифты (ttf/woff/woff2): скачали один раз — дальше из кэша.
+            urlPattern: /\/fonts\/[^/]+\.(?:ttf|woff2?)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'aitbc-fonts',
+              expiration: { maxEntries: 12, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Изображения статей, логотипы и обложка: отдаём из кэша и
+            // обновляем в фоне; в precache не входят.
+            urlPattern: /\.(?:png|jpe?g|webp|avif|gif|svg|ico)$/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'aitbc-images',
+              expiration: { maxEntries: 80, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
     }),
   ],

@@ -1,0 +1,117 @@
+{
+  "families": [
+    {
+      "name": "Qwen 3.5–4",
+      "developer": {
+        "lab": "alibaba",
+        "name": "Alibaba",
+        "country": "CN"
+      },
+      "architectures": [
+        "qwen35",
+        "qwen35moe",
+        "qwen4exp"
+      ],
+      "status": "Supported"
+    },
+    {
+      "name": "Gemma 4",
+      "developer": {
+        "lab": "google",
+        "name": "Google",
+        "country": "US"
+      },
+      "architectures": [
+        "gemma4"
+      ],
+      "status": "Supported"
+    },
+    {
+      "name": "LFM 2.5 and 3",
+      "developer": {
+        "lab": "liquid",
+        "name": "Liquid AI",
+        "country": "US"
+      },
+      "architectures": [
+        "lfm2",
+        "lfm2moe",
+        "lfm3"
+      ],
+      "status": "Supported"
+    },
+    {
+      "name": "Nemotron 3 and 3.5",
+      "developer": {
+        "lab": "nvidia",
+        "name": "NVIDIA",
+        "country": "US"
+      },
+      "architectures": [
+        "nemotron_h_moe"
+      ],
+      "status": "Supported"
+    },
+    {
+      "name": "Muse Glimmer",
+      "developer": {
+        "lab": "meta",
+        "name": "Meta",
+        "country": "US"
+      },
+      "architectures": [
+        "muse-glimmer"
+      ],
+      "status": "Supported"
+    },
+    {
+      "name": "Inkling 2",
+      "developer": {
+        "lab": "thinkingmachines",
+        "name": "Thinking Machines Lab",
+        "country": "US"
+      },
+      "architectures": [
+        "inkling2",
+        "inkling2_loop"
+      ],
+      "status": "Supported"
+    },
+    {
+      "name": "DeepSeek V4.1",
+      "developer": {
+        "lab": "deepseek",
+        "name": "DeepSeek",
+        "country": "CN"
+      },
+      "architectures": [
+        "deepseek41"
+      ],
+      "status": "Supported"
+    },
+    {
+      "name": "GLM-5.3 Flash",
+      "developer": {
+        "lab": "zai",
+        "name": "Z.ai",
+        "country": "CN"
+      },
+      "architectures": [
+        "glm5-next"
+      ],
+      "status": "Supported"
+    },
+    {
+      "name": "Amazon Ergo",
+      "developer": {
+        "lab": "amazon",
+        "name": "Amazon",
+        "country": "US"
+      },
+      "architectures": [
+        "ergo"
+      ],
+      "status": "Supported"
+    }
+  ]
+}

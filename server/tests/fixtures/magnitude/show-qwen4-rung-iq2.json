@@ -1,0 +1,138 @@
+{
+  "hidden": false,
+  "model": {
+    "modelId": "hf:ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
+    "explore": {
+      "description": "Multimodal MoE model with hyper-connections, block-pooled sparse attention, n-gram memory, and low active compute.",
+      "parameterization": {
+        "architecture": "mixtureOfExperts",
+        "totalParameters": 35000000000,
+        "activeParameters": 3000000000
+      },
+      "developer": {
+        "lab": "alibaba",
+        "name": "Alibaba",
+        "country": "CN"
+      },
+      "quant": {
+        "repository": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+        "revision": "97be0ad8caca2bdc547333da095d8551bc8019c2",
+        "path": "Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
+        "name": "IQ2_S",
+        "downloadBytes": 36049701504
+      },
+      "projector": {
+        "path": "mmproj-Qwen4-35B-A3B-BF16.gguf",
+        "sizeBytes": 902822048
+      }
+    },
+    "presentation": {
+      "displayName": "Qwen4 35B-A3B",
+      "variantLabel": "IQ2",
+      "description": "Multimodal MoE model with hyper-connections, block-pooled sparse attention, n-gram memory, and low active compute.",
+      "developer": {
+        "lab": "alibaba",
+        "name": "Alibaba",
+        "country": "CN"
+      },
+      "license": "apache-2.0",
+      "sourceUrls": [
+        "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+        "https://huggingface.co/magnitudedev/Qwen4-35B-A3B-GGUF"
+      ]
+    },
+    "storageBytes": 36840065664,
+    "servingState": {
+      "_tag": "Assessed",
+      "metadata": {
+        "format": "gguf",
+        "architecture": "qwen4exp",
+        "quantization": "IQ3_S",
+        "quantizationName": "3-bit",
+        "storageBytes": 36840065664,
+        "maximumContextLength": 1048576
+      },
+      "assessment": {
+        "_tag": "Fits",
+        "profile": {
+          "contextLength": 1048576
+        },
+        "served": {
+          "contextLength": 98304
+        },
+        "memory": {
+          "totalRequiredBytes": 15461440619,
+          "requiredSystemMemoryBytes": 7739505559,
+          "breakdown": {
+            "weightsBytes": 10608905088,
+            "contextBytes": 1607113984,
+            "overheadBytes": 3245421547
+          }
+        },
+        "residency": {
+          "_tag": "Streamed",
+          "bank": {
+            "experts": 256,
+            "slots": 51,
+            "floorSlots": 0,
+            "coldExperts": {
+              "_tag": "HostRam",
+              "cacheBytes": 0
+            }
+          },
+          "performance": {
+            "_tag": "Estimated",
+            "samples": [
+              {
+                "contextTokens": 25000,
+                "estimatedTokensPerSecond": 18.28339632282545
+              },
+              {
+                "contextTokens": 50000,
+                "estimatedTokensPerSecond": 16.592146042577138
+              },
+              {
+                "contextTokens": 75000,
+                "estimatedTokensPerSecond": 15.937375890180872
+              },
+              {
+                "contextTokens": 98304,
+                "estimatedTokensPerSecond": 14.995368676241227
+              }
+            ]
+          },
+          "floorPerformance": {
+            "_tag": "Estimated",
+            "samples": [
+              {
+                "contextTokens": 25000,
+                "estimatedTokensPerSecond": 8.545172834768401
+              },
+              {
+                "contextTokens": 50000,
+                "estimatedTokensPerSecond": 8.540051184126142
+              },
+              {
+                "contextTokens": 75000,
+                "estimatedTokensPerSecond": 8.534935669250387
+              },
+              {
+                "contextTokens": 98304,
+                "estimatedTokensPerSecond": 8.530172706714497
+              }
+            ]
+          }
+        },
+        "placement": {
+          "deviceBytes": 5939496896,
+          "hostBytes": 1653571584,
+          "diskBytes": 6417432576,
+          "lookupDiskBytes": 22331699200
+        }
+      }
+    },
+    "acquisitionState": {
+      "_tag": "NotInstalled"
+    }
+  }
+}

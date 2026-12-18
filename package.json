@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/generate-previews.mjs",
     "lint": "eslint .",
     "models:refresh": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/refresh-online-models.mjs",
+    "previews": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/generate-previews.mjs",
     "preview": "vite preview",
     "server": "node --disable-warning=ExperimentalWarning --experimental-strip-types server/index.ts",
     "server:watch": "node --disable-warning=ExperimentalWarning --experimental-strip-types --watch server/index.ts",

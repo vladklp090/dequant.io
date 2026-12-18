@@ -1,0 +1,13 @@
+{
+  "mode": "automatic",
+  "interconnect": null,
+  "devices": [
+    {
+      "index": 1,
+      "name": "NVIDIA GeForce RTX 3070 Laptop GPU",
+      "vramBytes": 8407482368,
+      "backend": "CUDA",
+      "active": true
+    }
+  ]
+}

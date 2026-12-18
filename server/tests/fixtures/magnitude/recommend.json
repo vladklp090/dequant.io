@@ -1,0 +1,960 @@
+{
+  "initializing": false,
+  "models": [
+    {
+      "base": "qwen4-35b-a3b",
+      "rungs": [
+        "hf:ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
+        "hf:ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+        "hf:magnitudedev/Qwen4-35B-A3B-GGUF/NVFP4/Qwen4-35B-A3B-NVFP4-00001-of-00002.gguf",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF/UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf"
+      ],
+      "meetsTarget": true,
+      "model": {
+        "modelId": "hf:ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
+        "explore": {
+          "groupId": "qwen4-35b-a3b",
+          "description": "Multimodal MoE model with hyper-connections, block-pooled sparse attention, n-gram memory, and low active compute.",
+          "parameterization": {
+            "architecture": "mixtureOfExperts",
+            "totalParameters": 35000000000,
+            "activeParameters": 3000000000
+          },
+          "developer": {
+            "lab": "alibaba",
+            "name": "Alibaba",
+            "country": "CN"
+          },
+          "quant": {
+            "repository": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+            "revision": "97be0ad8caca2bdc547333da095d8551bc8019c2",
+            "path": "Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
+            "name": "IQ2_S",
+            "downloadBytes": 36049701504
+          }
+        },
+        "presentation": {
+          "displayName": "Qwen4 35B-A3B",
+          "variantLabel": "IQ2",
+          "description": "Multimodal MoE model with hyper-connections, block-pooled sparse attention, n-gram memory, and low active compute.",
+          "developer": {
+            "lab": "alibaba",
+            "name": "Alibaba",
+            "country": "CN"
+          },
+          "license": "apache-2.0",
+          "sourceUrls": [
+            "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+            "https://huggingface.co/magnitudedev/Qwen4-35B-A3B-GGUF"
+          ]
+        },
+        "storageBytes": 36840065664,
+        "servingState": {
+          "_tag": "Assessed",
+          "metadata": {
+            "format": "gguf",
+            "architecture": "qwen4exp",
+            "quantization": "IQ3_S",
+            "quantizationName": "3-bit",
+            "storageBytes": 36840065664,
+            "maximumContextLength": 1048576
+          },
+          "assessment": {
+            "_tag": "Fits",
+            "profile": {
+              "contextLength": 1048576
+            },
+            "served": {
+              "contextLength": 98304
+            },
+            "memory": {
+              "totalRequiredBytes": 15461440619,
+              "requiredSystemMemoryBytes": 7739505559,
+              "breakdown": {
+                "weightsBytes": 10608905088,
+                "contextBytes": 1607113984,
+                "overheadBytes": 3245421547
+              }
+            },
+            "residency": {
+              "_tag": "Streamed",
+              "bank": {
+                "experts": 256,
+                "slots": 51,
+                "floorSlots": 0,
+                "coldExperts": {
+                  "_tag": "HostRam",
+                  "cacheBytes": 0
+                }
+              },
+              "performance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 18.28339632282545
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 16.592146042577138
+                  },
+                  {
+                    "contextTokens": 75000,
+                    "estimatedTokensPerSecond": 15.937375890180872
+                  },
+                  {
+                    "contextTokens": 98304,
+                    "estimatedTokensPerSecond": 14.995368676241227
+                  }
+                ]
+              },
+              "floorPerformance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 8.545172834768401
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 8.540051184126142
+                  },
+                  {
+                    "contextTokens": 75000,
+                    "estimatedTokensPerSecond": 8.534935669250387
+                  },
+                  {
+                    "contextTokens": 98304,
+                    "estimatedTokensPerSecond": 8.530172706714497
+                  }
+                ]
+              }
+            },
+            "placement": {
+              "deviceBytes": 5939496896,
+              "hostBytes": 1653571584,
+              "diskBytes": 6417432576,
+              "lookupDiskBytes": 22331699200
+            }
+          }
+        }
+      }
+    },
+    {
+      "base": "inkling-2-mini",
+      "rungs": [
+        "hf:ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-Q2_K_XL.gguf",
+        "hf:ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+        "hf:magnitudedev/Inkling-2-Mini-GGUF/Inkling-2-Mini-NVFP4.gguf"
+      ],
+      "meetsTarget": true,
+      "model": {
+        "modelId": "hf:ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-Q2_K_XL.gguf",
+        "explore": {
+          "groupId": "inkling-2-mini",
+          "description": "Compact multimodal MoE model with looped core layers, block attention residuals, and low active compute.",
+          "parameterization": {
+            "architecture": "mixtureOfExperts",
+            "totalParameters": 26400000000,
+            "activeParameters": 5400000000
+          },
+          "developer": {
+            "lab": "thinkingmachines",
+            "name": "Thinking Machines Lab",
+            "country": "US"
+          },
+          "quant": {
+            "repository": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+            "revision": "f0da1097633dd7c2f5733e4077cff861be122245",
+            "path": "Inkling-2-Mini-GSQ-RCO-Q2_K_XL.gguf",
+            "name": "Q2_K_XL",
+            "downloadBytes": 10434322400
+          }
+        },
+        "presentation": {
+          "displayName": "Inkling 2 Mini",
+          "variantLabel": "Q2",
+          "description": "Compact multimodal MoE model with looped core layers, block attention residuals, and low active compute.",
+          "developer": {
+            "lab": "thinkingmachines",
+            "name": "Thinking Machines Lab",
+            "country": "US"
+          },
+          "license": "apache-2.0",
+          "sourceUrls": [
+            "https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+            "https://huggingface.co/magnitudedev/Inkling-2-Mini-DFlash2-GGUF"
+          ]
+        },
+        "storageBytes": 11424399328,
+        "servingState": {
+          "_tag": "Assessed",
+          "metadata": {
+            "format": "gguf",
+            "architecture": "inkling2_loop",
+            "quantization": "IQ4_NL",
+            "quantizationName": "4-bit",
+            "storageBytes": 11424399328,
+            "maximumContextLength": 1048576
+          },
+          "assessment": {
+            "_tag": "Fits",
+            "profile": {
+              "contextLength": 1048576
+            },
+            "served": {
+              "contextLength": 98304
+            },
+            "memory": {
+              "totalRequiredBytes": 14731341771,
+              "requiredSystemMemoryBytes": 6899754919,
+              "breakdown": {
+                "weightsBytes": 8628698968,
+                "contextBytes": 3876703264,
+                "overheadBytes": 2225939539
+              }
+            },
+            "residency": {
+              "_tag": "Streamed",
+              "bank": {
+                "experts": 128,
+                "slots": 15,
+                "floorSlots": 0,
+                "coldExperts": {
+                  "_tag": "HostRam",
+                  "cacheBytes": 817889280
+                }
+              },
+              "performance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 16.844793622318722
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 13.353424619047663
+                  },
+                  {
+                    "contextTokens": 75000,
+                    "estimatedTokensPerSecond": 11.096781776682048
+                  },
+                  {
+                    "contextTokens": 98304,
+                    "estimatedTokensPerSecond": 7.719841816741333
+                  }
+                ]
+              },
+              "floorPerformance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 5.372906561010315
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 5.31118745359325
+                  },
+                  {
+                    "contextTokens": 75000,
+                    "estimatedTokensPerSecond": 5.25104423424124
+                  },
+                  {
+                    "contextTokens": 98304,
+                    "estimatedTokensPerSecond": 5.1972980764950245
+                  }
+                ]
+              }
+            },
+            "placement": {
+              "deviceBytes": 3530431712,
+              "hostBytes": 3856896000,
+              "diskBytes": 3172608000,
+              "lookupDiskBytes": 850821120
+            }
+          }
+        }
+      }
+    },
+    {
+      "base": "qwen3.6-35b-a3b",
+      "rungs": [
+        "hf:unsloth/Qwen3.6-35B-A3B-MTP-GGUF/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf",
+        "hf:unsloth/Qwen3.6-35B-A3B-MTP-GGUF/Qwen3.6-35B-A3B-UD-Q3_K_XL.gguf",
+        "hf:unsloth/Qwen3.6-35B-A3B-MTP-GGUF/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
+        "hf:unsloth/Qwen3.6-35B-A3B-MTP-GGUF/Qwen3.6-35B-A3B-UD-Q6_K_XL.gguf"
+      ],
+      "meetsTarget": true,
+      "model": {
+        "modelId": "hf:unsloth/Qwen3.6-35B-A3B-MTP-GGUF/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf",
+        "explore": {
+          "groupId": "qwen3.6-35b-a3b",
+          "description": "Efficient MoE coding model with a large knowledge footprint and low active compute.",
+          "parameterization": {
+            "architecture": "mixtureOfExperts",
+            "totalParameters": 35000000000,
+            "activeParameters": 3000000000
+          },
+          "developer": {
+            "lab": "alibaba",
+            "name": "Alibaba",
+            "country": "CN"
+          },
+          "quant": {
+            "repository": "unsloth/Qwen3.6-35B-A3B-MTP-GGUF",
+            "revision": "5bc3e238d916f48a861bac2f8a1990a0e9b7e98d",
+            "path": "Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf",
+            "name": "UD-Q2_K_XL",
+            "downloadBytes": 13476950944
+          }
+        },
+        "presentation": {
+          "displayName": "Qwen3.6 35B-A3B",
+          "variantLabel": "Q2",
+          "description": "Efficient MoE coding model with a large knowledge footprint and low active compute.",
+          "developer": {
+            "lab": "alibaba",
+            "name": "Alibaba",
+            "country": "CN"
+          },
+          "license": "apache-2.0",
+          "sourceUrls": [
+            "https://huggingface.co/magnitudedev/Qwen3.6-35B-A3B-DFlash-GGUF",
+            "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-MTP-GGUF"
+          ]
+        },
+        "storageBytes": 13898011840,
+        "servingState": {
+          "_tag": "Assessed",
+          "metadata": {
+            "format": "gguf",
+            "architecture": "qwen35moe",
+            "quantization": "IQ2_XS",
+            "quantizationName": "2-bit",
+            "storageBytes": 13898011840,
+            "maximumContextLength": 262144
+          },
+          "assessment": {
+            "_tag": "Fits",
+            "profile": {
+              "contextLength": 262144
+            },
+            "served": {
+              "contextLength": 262144
+            },
+            "memory": {
+              "totalRequiredBytes": 11622016093,
+              "requiredSystemMemoryBytes": 3786604641,
+              "breakdown": {
+                "weightsBytes": 5701592568,
+                "contextBytes": 3355839776,
+                "overheadBytes": 2564583749
+              }
+            },
+            "residency": {
+              "_tag": "Streamed",
+              "bank": {
+                "experts": 256,
+                "slots": 36,
+                "floorSlots": 0,
+                "coldExperts": {
+                  "_tag": "HostRam",
+                  "cacheBytes": 3963617280
+                }
+              },
+              "performance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 34.9566785020825
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 31.56731092234053
+                  },
+                  {
+                    "contextTokens": 75000,
+                    "estimatedTokensPerSecond": 29.75571750792925
+                  },
+                  {
+                    "contextTokens": 262144,
+                    "estimatedTokensPerSecond": 17.11098245541548
+                  }
+                ]
+              },
+              "floorPerformance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 14.723611763029606
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 14.470598089161735
+                  },
+                  {
+                    "contextTokens": 75000,
+                    "estimatedTokensPerSecond": 14.226199167576741
+                  },
+                  {
+                    "contextTokens": 262144,
+                    "estimatedTokensPerSecond": 12.630803602724875
+                  }
+                ]
+              }
+            },
+            "placement": {
+              "deviceBytes": 4213648832,
+              "hostBytes": 4383596544,
+              "diskBytes": 4629405696,
+              "lookupDiskBytes": 326565888
+            }
+          }
+        }
+      }
+    },
+    {
+      "base": "gemma-4-12b-it-qat",
+      "rungs": [
+        "hf:unsloth/gemma-4-12B-it-qat-GGUF/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf"
+      ],
+      "meetsTarget": true,
+      "model": {
+        "modelId": "hf:unsloth/gemma-4-12B-it-qat-GGUF/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+        "explore": {
+          "groupId": "gemma-4-12b-it-qat",
+          "description": "Mid-size dense model with native tool use, reasoning, and multimodal capability.",
+          "parameterization": {
+            "architecture": "dense",
+            "totalParameters": 11950000000
+          },
+          "developer": {
+            "lab": "google",
+            "name": "Google",
+            "country": "US"
+          },
+          "quant": {
+            "repository": "unsloth/gemma-4-12B-it-qat-GGUF",
+            "revision": "980b060c40a8539ac159e0501a3e0f66a6365af3",
+            "path": "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+            "name": "UD-Q4_K_XL",
+            "downloadBytes": 6891472640
+          }
+        },
+        "presentation": {
+          "displayName": "Gemma 4 12B",
+          "variantLabel": "Q4 QAT",
+          "description": "Mid-size dense model with native tool use, reasoning, and multimodal capability.",
+          "developer": {
+            "lab": "google",
+            "name": "Google",
+            "country": "US"
+          },
+          "license": "apache-2.0",
+          "sourceUrls": [
+            "https://huggingface.co/magnitudedev/gemma-4-12B-it-qat-MTP-GGUF",
+            "https://huggingface.co/unsloth/gemma-4-12B-it-qat-GGUF"
+          ]
+        },
+        "storageBytes": 7145181440,
+        "servingState": {
+          "_tag": "Assessed",
+          "metadata": {
+            "format": "gguf",
+            "architecture": "gemma4",
+            "quantization": "Q4_0",
+            "quantizationName": "4-bit",
+            "storageBytes": 7145181440,
+            "maximumContextLength": 262144
+          },
+          "assessment": {
+            "_tag": "Fits",
+            "profile": {
+              "contextLength": 262144
+            },
+            "served": {
+              "contextLength": 65536
+            },
+            "memory": {
+              "totalRequiredBytes": 9770617371,
+              "requiredSystemMemoryBytes": 1519925991,
+              "breakdown": {
+                "weightsBytes": 6936941768,
+                "contextBytes": 772105216,
+                "overheadBytes": 2061570387
+              }
+            },
+            "residency": {
+              "_tag": "Resident",
+              "performance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 62.91517115432092
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 60.338313734439474
+                  },
+                  {
+                    "contextTokens": 65536,
+                    "estimatedTokensPerSecond": 58.84201576060671
+                  }
+                ]
+              }
+            },
+            "placement": {
+              "deviceBytes": 7108652240,
+              "hostBytes": 0,
+              "diskBytes": 0,
+              "lookupDiskBytes": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "base": "qwen3.5-4b",
+      "rungs": [
+        "hf:unsloth/Qwen3.5-4B-MTP-GGUF/Qwen3.5-4B-UD-Q4_K_XL.gguf",
+        "hf:unsloth/Qwen3.5-4B-MTP-GGUF/Qwen3.5-4B-UD-Q5_K_XL.gguf",
+        "hf:unsloth/Qwen3.5-4B-MTP-GGUF/Qwen3.5-4B-UD-Q6_K_XL.gguf",
+        "hf:unsloth/Qwen3.5-4B-MTP-GGUF/Qwen3.5-4B-UD-Q8_K_XL.gguf"
+      ],
+      "meetsTarget": true,
+      "model": {
+        "modelId": "hf:unsloth/Qwen3.5-4B-MTP-GGUF/Qwen3.5-4B-UD-Q4_K_XL.gguf",
+        "explore": {
+          "groupId": "qwen3.5-4b",
+          "description": "Compact dense model for machines where responsiveness and footprint matter most.",
+          "parameterization": {
+            "architecture": "dense",
+            "totalParameters": 4000000000
+          },
+          "developer": {
+            "lab": "alibaba",
+            "name": "Alibaba",
+            "country": "CN"
+          },
+          "quant": {
+            "repository": "unsloth/Qwen3.5-4B-MTP-GGUF",
+            "revision": "86835bf9949e4d14d6860f7910b1340ad4f271a9",
+            "path": "Qwen3.5-4B-UD-Q4_K_XL.gguf",
+            "name": "UD-Q4_K_XL",
+            "downloadBytes": 3666233216
+          }
+        },
+        "presentation": {
+          "displayName": "Qwen3.5 4B",
+          "variantLabel": "Q4",
+          "description": "Compact dense model for machines where responsiveness and footprint matter most.",
+          "developer": {
+            "lab": "alibaba",
+            "name": "Alibaba",
+            "country": "CN"
+          },
+          "license": "apache-2.0",
+          "sourceUrls": [
+            "https://huggingface.co/magnitudedev/Qwen3.5-4B-DFlash-GGUF",
+            "https://huggingface.co/unsloth/Qwen3.5-4B-MTP-GGUF"
+          ]
+        },
+        "storageBytes": 4351367392,
+        "servingState": {
+          "_tag": "Assessed",
+          "metadata": {
+            "format": "gguf",
+            "architecture": "qwen35",
+            "quantization": "Q4_K - Medium",
+            "quantizationName": "4-bit",
+            "storageBytes": 4351367392,
+            "maximumContextLength": 262144
+          },
+          "assessment": {
+            "_tag": "Fits",
+            "profile": {
+              "contextLength": 262144
+            },
+            "served": {
+              "contextLength": 131072
+            },
+            "memory": {
+              "totalRequiredBytes": 9789478831,
+              "requiredSystemMemoryBytes": 1786778299,
+              "breakdown": {
+                "weightsBytes": 3753657216,
+                "contextBytes": 2749763136,
+                "overheadBytes": 3286058479
+              }
+            },
+            "residency": {
+              "_tag": "Resident",
+              "performance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 186.02307157305916
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 154.20683970251469
+                  },
+                  {
+                    "contextTokens": 75000,
+                    "estimatedTokensPerSecond": 131.68991658442792
+                  },
+                  {
+                    "contextTokens": 131072,
+                    "estimatedTokensPerSecond": 99.2058788782426
+                  }
+                ]
+              }
+            },
+            "placement": {
+              "deviceBytes": 4254320640,
+              "hostBytes": 0,
+              "diskBytes": 0,
+              "lookupDiskBytes": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "base": "lfm3-1.7b",
+      "rungs": [
+        "hf:LiquidAI/LFM3-1.7B-GGUF/LFM3-1.7B-QAD-Q4_0.gguf",
+        "hf:LiquidAI/LFM3-1.7B-GGUF/LFM3-1.7B-Q8_0.gguf"
+      ],
+      "meetsTarget": true,
+      "model": {
+        "modelId": "hf:LiquidAI/LFM3-1.7B-GGUF/LFM3-1.7B-QAD-Q4_0.gguf",
+        "explore": {
+          "groupId": "lfm3-1.7b",
+          "description": "Compact hybrid Liquid model for fast on-device agents and tool use, with a quantization-aware distilled (QAD) Q4.",
+          "parameterization": {
+            "architecture": "dense",
+            "totalParameters": 1728801536
+          },
+          "developer": {
+            "lab": "liquid",
+            "name": "Liquid AI",
+            "country": "US"
+          },
+          "quant": {
+            "repository": "LiquidAI/LFM3-1.7B-GGUF",
+            "revision": "b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf",
+            "path": "LFM3-1.7B-QAD-Q4_0.gguf",
+            "name": "QAD-Q4_0",
+            "downloadBytes": 1049615680
+          }
+        },
+        "presentation": {
+          "displayName": "Liquid LFM3 1.7B",
+          "variantLabel": "Q4 QAT",
+          "description": "Compact hybrid Liquid model for fast on-device agents and tool use, with a quantization-aware distilled (QAD) Q4.",
+          "developer": {
+            "lab": "liquid",
+            "name": "Liquid AI",
+            "country": "US"
+          },
+          "license": "lfm1.0",
+          "sourceUrls": [
+            "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF"
+          ]
+        },
+        "storageBytes": 1049615680,
+        "servingState": {
+          "_tag": "Assessed",
+          "metadata": {
+            "format": "gguf",
+            "architecture": "lfm3",
+            "quantization": "Q4_0",
+            "quantizationName": "4-bit",
+            "storageBytes": 1049615680,
+            "maximumContextLength": 262144
+          },
+          "assessment": {
+            "_tag": "Fits",
+            "profile": {
+              "contextLength": 262144
+            },
+            "served": {
+              "contextLength": 262144
+            },
+            "memory": {
+              "totalRequiredBytes": 3807226584,
+              "requiredSystemMemoryBytes": 523724956,
+              "breakdown": {
+                "weightsBytes": 1040973384,
+                "contextBytes": 1510225056,
+                "overheadBytes": 1256028144
+              }
+            },
+            "residency": {
+              "_tag": "Resident",
+              "performance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 250.22608398278126
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 189.9456533901707
+                  },
+                  {
+                    "contextTokens": 75000,
+                    "estimatedTokensPerSecond": 153.07855993950332
+                  },
+                  {
+                    "contextTokens": 262144,
+                    "estimatedTokensPerSecond": 62.441359363398284
+                  }
+                ]
+              }
+            },
+            "placement": {
+              "deviceBytes": 1041368320,
+              "hostBytes": 0,
+              "diskBytes": 0,
+              "lookupDiskBytes": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "base": "nemotron-3.5-bolt-e4b",
+      "rungs": [
+        "hf:nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf"
+      ],
+      "meetsTarget": true,
+      "model": {
+        "modelId": "hf:nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
+        "explore": {
+          "groupId": "nemotron-3.5-bolt-e4b",
+          "description": "Compact dense model built on Gemma 4 E4B and tuned by NVIDIA, sized for 8GB machines.",
+          "parameterization": {
+            "architecture": "dense",
+            "totalParameters": 7520000000
+          },
+          "developer": {
+            "lab": "nvidia",
+            "name": "NVIDIA",
+            "country": "US"
+          },
+          "quant": {
+            "repository": "nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB",
+            "revision": "f42033d1f1cbbb6c01610ee05d33644e7a611f49",
+            "path": "Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
+            "name": "Q4_K_M",
+            "downloadBytes": 7171998464
+          }
+        },
+        "presentation": {
+          "displayName": "Nemotron 3.5 Bolt E4B",
+          "variantLabel": "Q4",
+          "description": "Compact dense model built on Gemma 4 E4B and tuned by NVIDIA, sized for 8GB machines.",
+          "developer": {
+            "lab": "nvidia",
+            "name": "NVIDIA",
+            "country": "US"
+          },
+          "license": "openmdw-1.1",
+          "sourceUrls": [
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB-DFlash"
+          ]
+        },
+        "storageBytes": 7908810560,
+        "servingState": {
+          "_tag": "Assessed",
+          "metadata": {
+            "format": "gguf",
+            "architecture": "gemma4",
+            "quantization": "Q4_K - Medium",
+            "quantizationName": "4-bit",
+            "storageBytes": 7908810560,
+            "maximumContextLength": 65536
+          },
+          "assessment": {
+            "_tag": "Fits",
+            "profile": {
+              "contextLength": 65536
+            },
+            "served": {
+              "contextLength": 65536
+            },
+            "memory": {
+              "totalRequiredBytes": 7043446225,
+              "requiredSystemMemoryBytes": 1914576665,
+              "breakdown": {
+                "weightsBytes": 3705958132,
+                "contextBytes": 598520896,
+                "overheadBytes": 2738967197
+              }
+            },
+            "residency": {
+              "_tag": "Resident",
+              "performance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 165.27920096919655
+                  },
+                  {
+                    "contextTokens": 50000,
+                    "estimatedTokensPerSecond": 142.3644764670365
+                  },
+                  {
+                    "contextTokens": 65536,
+                    "estimatedTokensPerSecond": 131.07346051970393
+                  }
+                ]
+              }
+            },
+            "placement": {
+              "deviceBytes": 4414777256,
+              "hostBytes": 2807562240,
+              "diskBytes": 0,
+              "lookupDiskBytes": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "base": "qwen3.8-flash-next",
+      "rungs": [
+        "hf:ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/Q2_0/Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf",
+        "hf:ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "hf:magnitudedev/Qwen3.8-Flash-Next-NVFP4-GGUF/Qwen3.8-Flash-Next-NVFP4-00001-of-00003.gguf",
+        "hf:unsloth/Qwen3.8-Flash-Next-GGUF/UD-Q6_K_XL/Qwen3.8-Flash-Next-UD-Q6_K_XL-00001-of-00006.gguf"
+      ],
+      "meetsTarget": false,
+      "model": {
+        "modelId": "hf:ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/Q2_0/Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf",
+        "explore": {
+          "groupId": "qwen3.8-flash-next",
+          "description": "Large multimodal MoE preview of Qwen's next-generation architecture with strong agentic reasoning and low active compute.",
+          "parameterization": {
+            "architecture": "mixtureOfExperts",
+            "totalParameters": 180000000000,
+            "activeParameters": 6000000000
+          },
+          "developer": {
+            "lab": "alibaba",
+            "name": "Alibaba",
+            "country": "CN"
+          },
+          "quant": {
+            "repository": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
+            "revision": "ed59f92082b1e93c0e96d60a8b11aab089b52f09",
+            "path": "Q2_0/Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf",
+            "name": "Q2_0",
+            "downloadBytes": 67331421632
+          }
+        },
+        "presentation": {
+          "displayName": "Qwen3.8 Flash Next",
+          "variantLabel": "Q2",
+          "description": "Large multimodal MoE preview of Qwen's next-generation architecture with strong agentic reasoning and low active compute.",
+          "developer": {
+            "lab": "alibaba",
+            "name": "Alibaba",
+            "country": "CN"
+          },
+          "license": "apache-2.0",
+          "sourceUrls": [
+            "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
+            "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF"
+          ]
+        },
+        "storageBytes": 70117989888,
+        "servingState": {
+          "_tag": "Assessed",
+          "metadata": {
+            "format": "gguf",
+            "architecture": "qwen4exp",
+            "quantization": "Q2_0",
+            "quantizationName": "2-bit",
+            "storageBytes": 70117989888,
+            "maximumContextLength": 262144
+          },
+          "assessment": {
+            "_tag": "Fits",
+            "profile": {
+              "contextLength": 262144
+            },
+            "served": {
+              "contextLength": 49152
+            },
+            "memory": {
+              "totalRequiredBytes": 13878430502,
+              "requiredSystemMemoryBytes": 5620285658,
+              "breakdown": {
+                "weightsBytes": 7521458124,
+                "contextBytes": 1789517968,
+                "overheadBytes": 4567454410
+              }
+            },
+            "residency": {
+              "_tag": "Streamed",
+              "bank": {
+                "experts": 512,
+                "slots": 5,
+                "floorSlots": 5,
+                "coldExperts": {
+                  "_tag": "HostRam",
+                  "cacheBytes": 2080374784
+                }
+              },
+              "performance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 3.0870271372576177
+                  },
+                  {
+                    "contextTokens": 49152,
+                    "estimatedTokensPerSecond": 3.086251971122629
+                  }
+                ]
+              },
+              "floorPerformance": {
+                "_tag": "Estimated",
+                "samples": [
+                  {
+                    "contextTokens": 25000,
+                    "estimatedTokensPerSecond": 3.0870271372576177
+                  },
+                  {
+                    "contextTokens": 49152,
+                    "estimatedTokensPerSecond": 3.086251971122629
+                  }
+                ]
+              }
+            },
+            "placement": {
+              "deviceBytes": 7899327936,
+              "hostBytes": 2455142400,
+              "diskBytes": 31186944000,
+              "lookupDiskBytes": 28551306240
+            }
+          }
+        }
+      }
+    }
+  ]
+}

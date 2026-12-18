@@ -66,17 +66,20 @@ function WinterDecor() {
   // Сезонный декор — только на главной (и служебных заглушках); рабочие и
   // читательские области (каталог, база знаний, новости, калькулятор, доказательства,
   // пожертвования) остаются без гирлянд и снега поверх контента.
+  // Количество анимированных элементов уменьшено (24 точки + 8 снежинок +
+  // 7 гирлянд вместо 52 + 12 + 9): зимняя тема не должна давать длинные кадры
+  // при простое/скролле; анимация — только transform/opacity.
   if (pathname.startsWith('/models') || pathname.startsWith('/learn') || pathname.startsWith('/evidence') || pathname.startsWith('/calculator') || pathname.startsWith('/news') || pathname.startsWith('/donate')) return null
   return <div className="winter-decor" aria-hidden="true">
-    <div className="winter-garland">{Array.from({ length: 9 }, (_, index) =>
+    <div className="winter-garland">{Array.from({ length: 7 }, (_, index) =>
       <span className="winter-garland-loop" key={index}><i /><i /><i /></span>
     )}</div>
     <div className="snow-field">
-      {Array.from({ length: 52 }, (_, index) => <i key={index} style={{ '--snow-x': `${(index * 37 + 7) % 101}vw`, '--snow-delay': `${-index * .61}s`, '--snow-duration': `${12 + index % 9}s`, '--snow-size': `${1 + (index % 4)}px` } as React.CSSProperties} />)}
+      {Array.from({ length: 24 }, (_, index) => <i key={index} style={{ '--snow-x': `${(index * 37 + 7) % 101}vw`, '--snow-delay': `${-index * .61}s`, '--snow-duration': `${11 + index % 7}s`, '--snow-size': `${1 + (index % 4)}px` } as React.CSSProperties} />)}
     </div>
     <div className="snow-flakes">
-      {Array.from({ length: 12 }, (_, index) => <Snowflake key={index} className="snow-flake" strokeWidth={1}
-        style={{ '--flake-x': `${(index * 17 + 5) % 98}vw`, '--flake-delay': `${-index * 2.1}s`, '--flake-duration': `${15 + (index % 5) * 2.5}s`, '--flake-size': `${11 + (index % 3) * 7}px` } as React.CSSProperties} />)}
+      {Array.from({ length: 8 }, (_, index) => <Snowflake key={index} className="snow-flake" strokeWidth={1}
+        style={{ '--flake-x': `${(index * 23 + 9) % 98}vw`, '--flake-delay': `${-index * 2.1}s`, '--flake-duration': `${15 + (index % 5) * 2.5}s`, '--flake-size': `${11 + (index % 3) * 7}px` } as React.CSSProperties} />)}
     </div>
   </div>
 }

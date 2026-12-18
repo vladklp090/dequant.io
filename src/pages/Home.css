@@ -109,7 +109,7 @@
   animation: smart-search-in .18s ease-out both;
 }
 @keyframes smart-search-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
-.smart-search-label { margin: 0 0 8px; font: 600 10px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--muted-ink); }
+.smart-search-label { margin: 0 0 8px; font: 600 10px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--muted-ink); }
 .smart-search-examples > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .smart-search-examples > div button {
   min-height: 36px;
@@ -153,7 +153,7 @@
 .smart-search-notes p { display: flex; gap: 8px; margin: 0; color: var(--body-ink); font-size: 12px; line-height: 1.5; }
 .smart-search-notes svg { flex: none; margin-top: 2px; color: var(--yellow); }
 .smart-search-results { display: grid; gap: 12px; }
-.smart-search-group-label { margin: 0 0 4px; font: 600 10px 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .09em; color: var(--muted-ink); }
+.smart-search-group-label { margin: 0 0 4px; font: 600 10px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .09em; color: var(--muted-ink); }
 .smart-search-result {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 280px) 16px;
@@ -264,7 +264,7 @@ a.landing-inline:hover { text-decoration: underline; text-underline-offset: 4px;
 .landing-leader-list .model-logo { width: 40px; height: 40px; }
 .landing-leader-list strong, .landing-leader-list a > span > small { display: block; overflow-wrap: anywhere; }
 .landing-leader-list small { color: var(--muted-ink); font-size: 11px; }
-.landing-leader-list b { font: 600 19px 'IBM Plex Mono', monospace; }
+.landing-leader-list b { font: 600 19px 'JetBrains Mono', monospace; }
 
 .landing-article-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .landing-article {

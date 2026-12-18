@@ -1,0 +1,109 @@
+{
+  "inspection": {
+    "source": {
+      "_tag": "HuggingFace",
+      "repository": "Qwen/Qwen3-8B-GGUF",
+      "commit": "7c41481f57cb95916b40956ab2f0b139b296d974"
+    },
+    "displayName": "Qwen3 8B",
+    "license": "apache-2.0",
+    "developer": {
+      "lab": "alibaba",
+      "name": "Alibaba",
+      "country": "CN"
+    },
+    "versions": [
+      {
+        "label": "Q4_K_M",
+        "modelId": "hf:Qwen/Qwen3-8B-GGUF/Qwen3-8B-Q4_K_M.gguf",
+        "files": [
+          "Qwen3-8B-Q4_K_M.gguf"
+        ],
+        "sizeBytes": 5027783488,
+        "downloadBytes": 5027783488,
+        "assessment": {
+          "_tag": "Unsupported",
+          "profile": {
+            "contextLength": 40960
+          },
+          "reasons": [
+            {
+              "_tag": "Architecture",
+              "architecture": "qwen3"
+            },
+            {
+              "_tag": "Tokenizer",
+              "model": "gpt2",
+              "pre": "qwen2"
+            }
+          ],
+          "detail": "no registered model family recognizes architecture \"qwen3\"; unsupported GGUF tokenizer: tokenizer model \"gpt2\", pre-tokenizer Some(\"qwen2\")"
+        },
+        "recommended": false
+      },
+      {
+        "label": "Q5_0",
+        "modelId": "hf:Qwen/Qwen3-8B-GGUF/Qwen3-8B-Q5_0.gguf",
+        "files": [
+          "Qwen3-8B-Q5_0.gguf"
+        ],
+        "sizeBytes": 5720761152,
+        "downloadBytes": 5720761152,
+        "assessment": {
+          "_tag": "Unsupported",
+          "profile": {
+            "contextLength": 40960
+          },
+          "reasons": [
+            {
+              "_tag": "Architecture",
+              "architecture": "qwen3"
+            },
+            {
+              "_tag": "Tokenizer",
+              "model": "gpt2",
+              "pre": "qwen2"
+            }
+          ],
+          "detail": "no registered model family recognizes architecture \"qwen3\"; unsupported GGUF tokenizer: tokenizer model \"gpt2\", pre-tokenizer Some(\"qwen2\")"
+        },
+        "recommended": false
+      },
+      {
+        "label": "Q8_0",
+        "modelId": "hf:Qwen/Qwen3-8B-GGUF/Qwen3-8B-Q8_0.gguf",
+        "files": [
+          "Qwen3-8B-Q8_0.gguf"
+        ],
+        "sizeBytes": 8709518112,
+        "downloadBytes": 8709518112,
+        "assessment": {
+          "_tag": "Unsupported",
+          "profile": {
+            "contextLength": 40960
+          },
+          "reasons": [
+            {
+              "_tag": "Architecture",
+              "architecture": "qwen3"
+            },
+            {
+              "_tag": "Tokenizer",
+              "model": "gpt2",
+              "pre": "qwen2"
+            }
+          ],
+          "detail": "no registered model family recognizes architecture \"qwen3\"; unsupported GGUF tokenizer: tokenizer model \"gpt2\", pre-tokenizer Some(\"qwen2\")"
+        },
+        "recommended": false
+      }
+    ],
+    "unsupportedArchitecture": [
+      {
+        "_tag": "Architecture",
+        "architecture": "qwen3"
+      }
+    ]
+  },
+  "drafters": []
+}

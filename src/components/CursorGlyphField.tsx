@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 const GLYPHS = ['{ }', '</>', '01', 'λ', '∑', 'AI', '#', '=>', '[]', '::', '0x', '~', '*', '✓', '↑', '//', '%', '∞', '10', 'π']
 const SPACING = 38
 const RADIUS = 190
-const FONT = '500 12px "IBM Plex Mono", ui-monospace, monospace'
+const FONT = '500 12px "JetBrains Mono", ui-monospace, monospace'
 const DRIFT = 8
 const OVERSCAN = 10
 

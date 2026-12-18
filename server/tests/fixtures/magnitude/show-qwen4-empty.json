@@ -1,0 +1,17 @@
+{
+  "inspection": {
+    "source": {
+      "_tag": "HuggingFace",
+      "repository": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+      "commit": "38e9fe264223145a2c0b52e77d569da0a1161e9f"
+    },
+    "displayName": "Qwen4 35B A3B GSQ RCO",
+    "license": "apache-2.0",
+    "versions": [],
+    "projector": {
+      "path": "mmproj-Qwen4-35B-A3B-BF16.gguf",
+      "sizeBytes": 902822048
+    }
+  },
+  "drafters": []
+}

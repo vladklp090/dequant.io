@@ -11,6 +11,42 @@ export function cardTriggerId(uid: string) {
   return `card-trigger-${uid.replace(/[^a-zA-Z0-9_-]/g, '-')}`
 }
 
+// Световой блик по кнопке при нажатии (CSS: ::after + @keyframes card-sheen).
+// Класс is-sheen и дублирующий data-sheen: React перезаписывает className,
+// когда меняется выбранное состояние («Сравнить»/избранное), поэтому CSS
+// опирается в том числе на data-атрибут, который React не трогает. Оба
+// признака снимаются по таймеру (~700 мс, анимация 640 мс); на логику клика
+// эффект не влияет.
+const SHEEN_MS = 700
+const sheenTimers = new WeakMap<HTMLElement, number>()
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function playSheen(element: HTMLElement) {
+  if (prefersReducedMotion()) return
+  const previous = sheenTimers.get(element)
+  if (previous !== undefined) {
+    // Повторное нажатие, пока блик ещё идёт: снимаем признаки и форсируем
+    // reflow, чтобы анимация запустилась заново. На первом нажатии reflow
+    // не форсируем — обработчик pointerdown остаётся дешёвым.
+    window.clearTimeout(previous)
+    element.classList.remove('is-sheen')
+    element.removeAttribute('data-sheen')
+    void element.offsetWidth
+  }
+  element.classList.add('is-sheen')
+  element.setAttribute('data-sheen', '')
+  sheenTimers.set(element, window.setTimeout(() => {
+    element.classList.remove('is-sheen')
+    element.removeAttribute('data-sheen')
+    sheenTimers.delete(element)
+  }, SHEEN_MS))
+}
+
 interface OpenProps {
   onOpen: (item: CatalogItem) => void
 }
@@ -72,7 +108,8 @@ export function EditorialModelCard({ item, score, selected, compareDisabled, fav
         <button
           type="button"
           className={`card-action${selected ? ' is-selected' : ''}`}
-          onClick={event => { stop(event); onToggleCompare(model.id) }}
+          onPointerDown={event => playSheen(event.currentTarget)}
+          onClick={event => { stop(event); if (event.detail === 0) playSheen(event.currentTarget); onToggleCompare(model.id) }}
           disabled={!selected && compareDisabled}
           aria-pressed={selected}
           title={!selected && compareDisabled ? 'В сравнении уже три модели' : undefined}
@@ -83,7 +120,8 @@ export function EditorialModelCard({ item, score, selected, compareDisabled, fav
         <button
           type="button"
           className={`card-icon-action${favorite ? ' is-active' : ''}`}
-          onClick={event => { stop(event); onToggleFavorite(item.uid) }}
+          onPointerDown={event => playSheen(event.currentTarget)}
+          onClick={event => { stop(event); if (event.detail === 0) playSheen(event.currentTarget); onToggleFavorite(item.uid) }}
           aria-pressed={favorite}
           aria-label={favorite ? `Убрать ${model.name} из избранного` : `Добавить ${model.name} в избранное`}
           title={favorite ? 'Убрать из избранного' : 'В избранное'}
@@ -152,7 +190,8 @@ export function OnlineModelCard({ item, selected, compareDisabled, favorite, onO
         <button
           type="button"
           className={`card-action${selected ? ' is-selected' : ''}`}
-          onClick={event => { stop(event); onToggleCompare(item.uid) }}
+          onPointerDown={event => playSheen(event.currentTarget)}
+          onClick={event => { stop(event); if (event.detail === 0) playSheen(event.currentTarget); onToggleCompare(item.uid) }}
           disabled={!selected && compareDisabled}
           aria-pressed={selected}
           title={!selected && compareDisabled ? 'В сравнении уже три модели' : undefined}
@@ -163,7 +202,8 @@ export function OnlineModelCard({ item, selected, compareDisabled, favorite, onO
         <button
           type="button"
           className={`card-icon-action${favorite ? ' is-active' : ''}`}
-          onClick={event => { stop(event); onToggleFavorite(item.uid) }}
+          onPointerDown={event => playSheen(event.currentTarget)}
+          onClick={event => { stop(event); if (event.detail === 0) playSheen(event.currentTarget); onToggleFavorite(item.uid) }}
           aria-pressed={favorite}
           aria-label={favorite ? `Убрать ${model.id} из избранного` : `Добавить ${model.id} в избранное`}
           title={favorite ? 'Убрать из избранного' : 'В избранное'}
@@ -175,7 +215,8 @@ export function OnlineModelCard({ item, selected, compareDisabled, favorite, onO
           href={`https://huggingface.co/${model.id}`}
           target="_blank"
           rel="noreferrer"
-          onClick={stop}
+          onPointerDown={event => playSheen(event.currentTarget)}
+          onClick={event => { stop(event); if (event.detail === 0) playSheen(event.currentTarget) }}
           aria-label={`Открыть ${model.id} на Hugging Face`}
           title="Открыть на Hugging Face"
         ><ArrowUpRight size={17} aria-hidden="true" /></a>

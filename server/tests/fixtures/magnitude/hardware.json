@@ -1,0 +1,48 @@
+{
+  "hardware": {
+    "platform": "Windows",
+    "architecture": "X64",
+    "productName": "MaiBook X series",
+    "identity": {
+      "_tag": "Identified",
+      "manufacturer": "MAIBENBEN",
+      "model": "MaiBook X series",
+      "family": "CEZANNE",
+      "version": "Standard",
+      "formFactor": "Portable"
+    },
+    "processor": "AMD Ryzen 7 5800H with Radeon Graphics",
+    "chipCores": 8,
+    "logicalCpus": 16,
+    "cpuPoolCores": 8,
+    "totalSystemMemoryBytes": 16535937024,
+    "accelerators": [
+      {
+        "name": "NVIDIA GeForce RTX 3070 Laptop GPU",
+        "executors": [
+          {
+            "backend": "cuda"
+          },
+          {
+            "backend": "vulkan"
+          }
+        ]
+      }
+    ],
+    "deviceSelectionMode": "automatic",
+    "memoryDomains": [
+      {
+        "kind": "System",
+        "totalBytes": 16535937024,
+        "availableBytes": 1931510592
+      },
+      {
+        "kind": "PhysicalDevice",
+        "totalBytes": 8407482368
+      }
+    ],
+    "modelStorage": {
+      "freeBytes": 239713559007
+    }
+  }
+}

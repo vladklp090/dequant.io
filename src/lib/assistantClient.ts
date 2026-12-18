@@ -5,6 +5,7 @@ import type {
   AssistantLimits,
   AssistantStatus,
 } from './assistantTypes.ts'
+import { apiUrl } from './apiBase.ts'
 
 /**
  * Клиент помощника dequant.io. Никаких фиктивных ответов: если сервер
@@ -106,7 +107,7 @@ export async function fetchAssistantStatus(options: { timeoutMs?: number; signal
   const onAbort = () => controller.abort()
   options.signal?.addEventListener('abort', onAbort, { once: true })
   try {
-    const response = await fetch('/api/assistant/status', {
+    const response = await fetch(apiUrl('/api/assistant/status'), {
       method: 'GET',
       headers: { Accept: 'application/json' },
       cache: 'no-store',
@@ -136,7 +137,7 @@ export async function askAssistant(request: AssistantAskRequest, options: { time
   try {
     let response: Response
     try {
-      response = await fetch('/api/assistant/ask', {
+      response = await fetch(apiUrl('/api/assistant/ask'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(request),

@@ -44,6 +44,41 @@ function modelHref(uid: string) {
   return `/models?model=${encodeURIComponent(uid)}`
 }
 
+// Световой блик по кнопкам действий в раскрытой карточке (CSS: ::after +
+// @keyframes card-sheen). Класс is-sheen и дублирующий data-sheen: React
+// перезаписывает className при переключении «Сравнить»/«В избранное», а
+// data-атрибут переживает перерисовку; оба признака снимаются по таймеру
+// (~700 мс, анимация 640 мс).
+const SHEEN_MS = 700
+const sheenTimers = new WeakMap<HTMLElement, number>()
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function playSheen(element: HTMLElement) {
+  if (prefersReducedMotion()) return
+  const previous = sheenTimers.get(element)
+  if (previous !== undefined) {
+    // Повторное нажатие, пока блик ещё идёт: снимаем признаки и форсируем
+    // reflow, чтобы анимация запустилась заново. На первом нажатии reflow
+    // не форсируем — обработчик pointerdown остаётся дешёвым.
+    window.clearTimeout(previous)
+    element.classList.remove('is-sheen')
+    element.removeAttribute('data-sheen')
+    void element.offsetWidth
+  }
+  element.classList.add('is-sheen')
+  element.setAttribute('data-sheen', '')
+  sheenTimers.set(element, window.setTimeout(() => {
+    element.classList.remove('is-sheen')
+    element.removeAttribute('data-sheen')
+    sheenTimers.delete(element)
+  }, SHEEN_MS))
+}
+
 function DetailTags({ item }: { item: CatalogItem }) {
   return <div className="model-card-tags model-detail-tags">
     {item.tags.map(tag => <Link key={tag.label} className="model-tag" to={tag.href}>{tag.label}</Link>)}
@@ -57,7 +92,8 @@ function DetailActions({ item, selected, compareDisabled, favorite, onToggleComp
     <button
       type="button"
       className={`card-action${selected ? ' is-selected' : ''}`}
-      onClick={() => onToggleCompare(selectionKey)}
+      onPointerDown={event => playSheen(event.currentTarget)}
+      onClick={event => { if (event.detail === 0) playSheen(event.currentTarget); onToggleCompare(selectionKey) }}
       disabled={!selected && compareDisabled}
       aria-pressed={selected}
       title={!selected && compareDisabled ? 'В сравнении уже три модели' : undefined}
@@ -68,7 +104,8 @@ function DetailActions({ item, selected, compareDisabled, favorite, onToggleComp
     <button
       type="button"
       className={`card-action${favorite ? ' is-selected' : ''}`}
-      onClick={() => onToggleFavorite(item.uid)}
+      onPointerDown={event => playSheen(event.currentTarget)}
+      onClick={event => { if (event.detail === 0) playSheen(event.currentTarget); onToggleFavorite(item.uid) }}
       aria-pressed={favorite}
     >
       <Heart size={16} fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" />

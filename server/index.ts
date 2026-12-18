@@ -1,8 +1,13 @@
 import { createServer, type Server } from 'node:http'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, type Stats } from 'node:fs'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { loadConfig, type ServerConfig } from './config.ts'
 import { createApp, type App } from './app.ts'
+import { isPreviewPathname, resolvePreview } from './previews.ts'
+import {
+  getCompressedBuffer, isCompressiblePath, negotiateEncoding, warmCompression,
+  type ContentEncoding,
+} from './lib/compress.ts'
 
 /**
  * Локальный сервер dequant.io: API + статика собранного SPA (dist/).
@@ -43,6 +48,7 @@ const MIME: Record<string, string> = {
 }
 
 function cacheControl(pathname: string): string {
+  if (isPreviewPathname(pathname)) return 'no-cache'
   if (pathname.startsWith('/assets/')) return 'public, max-age=31536000, immutable'
   if (pathname === '/' || pathname === '/index.html' || pathname === '/sw.js' || pathname === '/registerSW.js' || pathname === '/manifest.webmanifest') {
     return 'no-cache, no-store, must-revalidate'
@@ -51,23 +57,75 @@ function cacheControl(pathname: string): string {
   return 'public, max-age=3600'
 }
 
-function sendFile(filePath: string, pathname: string, res: import('node:http').ServerResponse, headOnly = false): void {
-  let data: Buffer
+function statFile(filePath: string): Stats | null {
   try {
-    data = readFileSync(filePath)
+    const info = statSync(filePath)
+    return info.isFile() ? info : null
   } catch {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
-    res.end('404')
-    return
+    return null
   }
-  res.writeHead(200, {
-    'Content-Type': MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream',
-    'Content-Length': data.length,
+}
+
+/**
+ * Отдаёт файл статики с gzip/brotli, если клиент их принимает и тип сжимаемый.
+ * Сжатые байты кэшируются в памяти (см. lib/compress.ts), поэтому 1.3 МБ JS
+ * не пережимается на каждый запрос. HEAD получает те же заголовки без тела.
+ */
+async function sendFile(
+  filePath: string,
+  pathname: string,
+  req: import('node:http').IncomingMessage,
+  res: import('node:http').ServerResponse,
+  info: Stats,
+  headOnly = false,
+): Promise<void> {
+  const extension = extname(filePath).toLowerCase()
+  const contentType = MIME[extension] ?? 'application/octet-stream'
+  const compressible = isCompressiblePath(filePath)
+  let encoding: ContentEncoding = compressible ? negotiateEncoding(req.headers['accept-encoding']) : 'identity'
+  let compressed: Buffer | null = null
+  if (encoding !== 'identity') {
+    try {
+      compressed = await getCompressedBuffer(filePath, { mtimeMs: info.mtimeMs, size: info.size }, encoding)
+    } catch {
+      compressed = null
+    }
+    if (!compressed) encoding = 'identity'
+  }
+
+  let body: Buffer | null = null
+  let length: number
+  if (compressed) {
+    body = compressed
+    length = compressed.length
+  } else if (headOnly) {
+    // Для HEAD исходное тело не читаем: сжатый вариант уже посчитан выше,
+    // а для identity достаточно размера файла.
+    length = info.size
+  } else {
+    try {
+      body = readFileSync(filePath)
+    } catch {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+      res.end('404')
+      return
+    }
+    length = body.length
+  }
+
+  const headers: Record<string, string | number> = {
+    'Content-Type': contentType,
+    'Content-Length': length,
     'Cache-Control': cacheControl(pathname),
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-  })
-  res.end(headOnly ? undefined : data)
+  }
+  // Vary нужен всегда, когда ответ потенциально зависит от Accept-Encoding,
+  // даже если конкретный запрос получил identity (файл мал или уже сжат).
+  if (compressible) headers.Vary = 'Accept-Encoding'
+  if (encoding !== 'identity') headers['Content-Encoding'] = encoding
+  res.writeHead(200, headers)
+  res.end(headOnly ? undefined : body ?? undefined)
 }
 
 export interface DequantServer {
@@ -86,6 +144,27 @@ export function createDequantServer(config: ServerConfig): DequantServer {
   const server = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? '/', 'http://localhost')
+      // CORS для публичного API (помощник/калькулятор): статика на kubim.ru
+      // (GitHub Pages) обращается к серверу на ПК через Tailscale Funnel.
+      // Cookies не разрешаем (Allow-Credentials не выставляем): вход и
+      // избранное работают только same-origin, поэтому чужой origin не может
+      // воспользоваться сессией.
+      if (url.pathname.startsWith('/api/')) {
+        const origin = typeof req.headers.origin === 'string' ? req.headers.origin.replace(/\/+$/, '') : ''
+        const allowed = origin !== '' && config.corsOrigins.includes(origin)
+        if (allowed) {
+          res.setHeader('Access-Control-Allow-Origin', origin)
+          res.setHeader('Vary', 'Origin')
+          res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+          res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept')
+          res.setHeader('Access-Control-Max-Age', '600')
+        }
+        if (req.method === 'OPTIONS') {
+          res.writeHead(allowed ? 204 : 403, { 'Content-Type': 'text/plain; charset=utf-8' })
+          res.end()
+          return
+        }
+      }
       if (await app.handle(req, res)) return
       if (url.pathname.startsWith('/api/')) return
       // Статика
@@ -109,19 +188,32 @@ export function createDequantServer(config: ServerConfig): DequantServer {
         res.end('Forbidden')
         return
       }
-      const isFile = existsSync(candidate) && statSync(candidate).isFile()
-      if (isFile) {
-        sendFile(candidate, url.pathname, res, req.method === 'HEAD')
+      // Индивидуальные превью /models/<id>/, /models/online/<owner>/<repo>/,
+      // /learn/articles/<slug>/ лежат в dist как статические index.html с
+      // мета-тегами. Проверяем их ДО looksLikeAsset: в именах онлайн-моделей
+      // бывают точки (kimi-k3.1-pro), которые extname принял бы за расширение.
+      const preview = resolvePreview(distRoot, decoded)
+      if (preview) {
+        const previewInfo = statFile(preview.filePath)
+        if (previewInfo) {
+          await sendFile(preview.filePath, url.pathname, req, res, previewInfo, req.method === 'HEAD')
+          return
+        }
+      }
+      const candidateInfo = statFile(candidate)
+      if (candidateInfo) {
+        await sendFile(candidate, url.pathname, req, res, candidateInfo, req.method === 'HEAD')
         return
       }
       const looksLikeAsset = extname(relative) !== ''
-      if (looksLikeAsset || !existsSync(indexFile)) {
+      const indexInfo = statFile(indexFile)
+      if (looksLikeAsset || !indexInfo) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
         res.end('404')
         return
       }
       // SPA fallback: hash-маршруты и «красивые» пути получают index.html.
-      sendFile(indexFile, '/index.html', res, req.method === 'HEAD')
+      await sendFile(indexFile, '/index.html', req, res, indexInfo, req.method === 'HEAD')
     })().catch(error => {
       console.error('[server] request failed', error)
       if (!res.headersSent) {
@@ -165,6 +257,16 @@ async function main(): Promise<void> {
   console.log(`  assistant: ${config.assistant.enabled ? `${config.assistant.provider} / ${config.assistant.model}` : 'выключен'}`)
   console.log(`  calculator: dequant-reference + Magnitude ${config.calculator.magnitudeCommit.slice(0, 7)} (${config.calculator.magnitudeBin ? 'bin задан' : 'бинарник не собран'})`)
   if (!existsSync(indexFile)) console.warn('  ВНИМАНИЕ: dist/index.html не найден — выполните npm run build')
+  if (existsSync(indexFile)) {
+    // Предсжатие статики в фоне: сервер уже слушает, а первый заход получает
+    // готовые gzip/brotli-байты без задержки на сжатие.
+    void warmCompression(config.distDir).then(stats => {
+      const mib = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(2)} МиБ`
+      console.log(`  compress: ${stats.files} файлов, br ${mib(stats.rawBytes)} → ${mib(stats.brBytes)}, gzip ${mib(stats.rawBytes)} → ${mib(stats.gzipBytes)} (${stats.ms} мс)`)
+    }).catch(error => {
+      console.warn(`  [compress] не удалось предсжать статику: ${error instanceof Error ? error.message : String(error)}`)
+    })
+  }
 
   const shutdown = () => {
     void instance.close().finally(() => process.exit(0))

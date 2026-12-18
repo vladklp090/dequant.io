@@ -54,7 +54,7 @@ interface Props {
 
 export default function ModelsPage({ weights, setWeights, selectedIds, toggleSelected }: Props) {
   const { models } = useCatalog()
-  const { snapshot, loading, message, refresh } = useOnlineModels()
+  const { snapshot, loading, message, stale, refresh } = useOnlineModels()
   const { favorites, toggleFavorite } = useFavorites()
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
@@ -386,6 +386,10 @@ export default function ModelsPage({ weights, setWeights, selectedIds, toggleSel
           <RefreshCw size={16} aria-hidden="true" /> {loading ? 'Обновляем…' : 'Обновить HF'}
         </button>
       </div>
+
+      {stale && !loading && <p className="online-catalog-status catalog-stale-hint" role="status">
+        Снимок Hugging Face старше 24 часов — нажмите „Обновить“
+      </p>}
 
       <div className="online-catalog-sources catalog-sources">
         <a href="https://huggingface.co/models" target="_blank" rel="noreferrer">Hugging Face Hub <ArrowUpRight size={13} aria-hidden="true" /></a>

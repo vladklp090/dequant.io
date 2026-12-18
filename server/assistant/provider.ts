@@ -50,6 +50,7 @@ interface OpenAiProviderOptions {
   model: string
   timeoutMs: number
   maxOutputTokens: number
+  reasoningEffort?: string
 }
 
 /** Клиент OpenAI-совместимого /chat/completions. */
@@ -60,6 +61,7 @@ export class OpenAiCompatibleProvider implements AssistantProvider {
   private readonly apiKey: string
   private readonly timeoutMs: number
   private readonly maxOutputTokens: number
+  private readonly reasoningEffort: string
 
   constructor(options: OpenAiProviderOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '')
@@ -67,6 +69,7 @@ export class OpenAiCompatibleProvider implements AssistantProvider {
     this.model = options.model
     this.timeoutMs = options.timeoutMs
     this.maxOutputTokens = options.maxOutputTokens
+    this.reasoningEffort = options.reasoningEffort ?? ''
   }
 
   private async requestOnce(request: ProviderRequest, useResponseFormat: boolean): Promise<{ status: number; body: string; aborted: boolean }> {
@@ -81,6 +84,7 @@ export class OpenAiCompatibleProvider implements AssistantProvider {
         ],
         temperature: 0.2,
         max_tokens: this.maxOutputTokens,
+        ...(this.reasoningEffort ? { reasoning_effort: this.reasoningEffort } : {}),
         ...(useResponseFormat ? { response_format: { type: 'json_object' } } : {}),
       }
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
@@ -151,5 +155,6 @@ export function createProvider(config: AssistantConfig): AssistantProvider {
     model: config.model,
     timeoutMs: config.timeoutMs,
     maxOutputTokens: config.maxOutputTokens,
+    reasoningEffort: config.reasoningEffort,
   })
 }

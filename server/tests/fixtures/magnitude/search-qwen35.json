@@ -1,0 +1,201 @@
+{
+  "results": [
+    {
+      "repository": "unsloth/Qwen3.5-9B-GGUF",
+      "commit": "3885219b6810b007914f3a7950a8d1b469d598a5",
+      "displayName": "Qwen3.5 9B",
+      "uploader": "unsloth",
+      "developer": {
+        "lab": "alibaba",
+        "name": "Alibaba",
+        "country": "CN"
+      },
+      "downloads": 3487165,
+      "architecture": "qwen35",
+      "gated": false,
+      "private": false,
+      "versionCount": 22,
+      "recommended": {
+        "label": "UD-Q5_K_XL",
+        "modelId": "hf:unsloth/Qwen3.5-9B-GGUF/Qwen3.5-9B-UD-Q5_K_XL.gguf",
+        "sizeBytes": 6743680224,
+        "downloadBytes": 7661846304,
+        "assessment": {
+          "_tag": "Fits",
+          "profile": {
+            "contextLength": 262144
+          },
+          "served": {
+            "contextLength": 65536
+          },
+          "memory": {
+            "totalRequiredBytes": 9366214278,
+            "requiredSystemMemoryBytes": 1277400130,
+            "breakdown": {
+              "weightsBytes": 6149556048,
+              "contextBytes": 1349047616,
+              "overheadBytes": 1867610614
+            }
+          },
+          "residency": {
+            "_tag": "Resident",
+            "performance": {
+              "_tag": "Estimated",
+              "samples": [
+                {
+                  "contextTokens": 25000,
+                  "estimatedTokensPerSecond": 55.710679012805116
+                },
+                {
+                  "contextTokens": 50000,
+                  "estimatedTokensPerSecond": 46.88361286238146
+                },
+                {
+                  "contextTokens": 65536,
+                  "estimatedTokensPerSecond": 42.68174918334498
+                }
+              ]
+            }
+          },
+          "placement": {
+            "deviceBytes": 6079580160,
+            "hostBytes": 653131776,
+            "diskBytes": 0,
+            "lookupDiskBytes": 0
+          }
+        }
+      }
+    },
+    {
+      "repository": "DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF",
+      "commit": "44338b9e1de418f4b7452a8289159d6ae48774cb",
+      "displayName": "Qwen3.5 9B The Defiant Fable Uncensored Heretic NEO IMATRIX MAX MTP",
+      "uploader": "DavidAU",
+      "downloads": 2045396,
+      "architecture": "qwen35",
+      "gated": false,
+      "private": false,
+      "versionCount": 25,
+      "recommended": {
+        "label": "IQ3_M · MTP",
+        "modelId": "hf:DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF/Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP-IQ3_M.gguf",
+        "sizeBytes": 5722667232,
+        "downloadBytes": 6640833312,
+        "assessment": {
+          "_tag": "Fits",
+          "profile": {
+            "contextLength": 262144
+          },
+          "served": {
+            "contextLength": 98304
+          },
+          "memory": {
+            "totalRequiredBytes": 10242349479,
+            "requiredSystemMemoryBytes": 2446117475,
+            "breakdown": {
+              "weightsBytes": 5240045392,
+              "contextBytes": 1841844800,
+              "overheadBytes": 3160459287
+            }
+          },
+          "residency": {
+            "_tag": "Resident",
+            "performance": {
+              "_tag": "Estimated",
+              "samples": [
+                {
+                  "contextTokens": 25000,
+                  "estimatedTokensPerSecond": 65.43137194729869
+                },
+                {
+                  "contextTokens": 50000,
+                  "estimatedTokensPerSecond": 53.58274908181728
+                },
+                {
+                  "contextTokens": 75000,
+                  "estimatedTokensPerSecond": 45.36941289718754
+                },
+                {
+                  "contextTokens": 98304,
+                  "estimatedTokensPerSecond": 39.6981875912137
+                }
+              ]
+            }
+          },
+          "placement": {
+            "deviceBytes": 5196089344,
+            "hostBytes": 408207360,
+            "diskBytes": 0,
+            "lookupDiskBytes": 0
+          }
+        }
+      }
+    },
+    {
+      "repository": "unsloth/Qwen3.5-4B-GGUF",
+      "commit": "e87f176479d0855a907a41277aca2f8ee7a09523",
+      "displayName": "Qwen3.5 4B",
+      "uploader": "unsloth",
+      "developer": {
+        "lab": "alibaba",
+        "name": "Alibaba",
+        "country": "CN"
+      },
+      "downloads": 1957580,
+      "architecture": "qwen35",
+      "gated": false,
+      "private": false,
+      "versionCount": 22,
+      "recommended": {
+        "label": "UD-Q8_K_XL",
+        "modelId": "hf:unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-UD-Q8_K_XL.gguf",
+        "sizeBytes": 5952048288,
+        "downloadBytes": 6624471904,
+        "assessment": {
+          "_tag": "Fits",
+          "profile": {
+            "contextLength": 262144
+          },
+          "served": {
+            "contextLength": 65536
+          },
+          "memory": {
+            "totalRequiredBytes": 9538569446,
+            "requiredSystemMemoryBytes": 1676772002,
+            "breakdown": {
+              "weightsBytes": 5940744528,
+              "contextBytes": 1349047616,
+              "overheadBytes": 2248777302
+            }
+          },
+          "residency": {
+            "_tag": "Resident",
+            "performance": {
+              "_tag": "Estimated",
+              "samples": [
+                {
+                  "contextTokens": 25000,
+                  "estimatedTokensPerSecond": 62.25635342425055
+                },
+                {
+                  "contextTokens": 50000,
+                  "estimatedTokensPerSecond": 51.43463561982308
+                },
+                {
+                  "contextTokens": 65536,
+                  "estimatedTokensPerSecond": 46.42104094587797
+                }
+              ]
+            }
+          },
+          "placement": {
+            "deviceBytes": 5941080064,
+            "hostBytes": 0,
+            "diskBytes": 0,
+            "lookupDiskBytes": 0
+          }
+        }
+      }
+    }
+  ]
+}

@@ -13,13 +13,12 @@ import {
   XCircle,
 } from 'lucide-react'
 import { getVariant } from '../../lib/calculator/catalog.ts'
-import { formatBytes, formatContext, formatParams, formatPercent } from '../../lib/calculator/format.ts'
+import { formatBytes, formatContext, formatParams } from '../../lib/calculator/format.ts'
 import type {
   Blocker,
   BottleneckInfo,
   CalculatorResult,
   Improvement,
-  MemoryDomain,
   MissingParam,
   ModelEstimate,
   ModelVariant,
@@ -28,6 +27,8 @@ import type {
   StreamingReport,
   Verdict,
 } from '../../lib/calculator/types.ts'
+import type { MagnitudeOverviewResponse } from '../../lib/calculator/magnitudeTypes.ts'
+import { DomainBar } from './DomainBar.tsx'
 import { MagnitudeCard } from './MagnitudeCard.tsx'
 
 const IMPROVEMENT_KIND_LABELS: Record<Improvement['kind'], string> = {
@@ -69,17 +70,6 @@ function VerdictGlyph({ verdict, size = 14 }: { verdict: Verdict; size?: number 
   }
 }
 
-function DomainGlyph({ id, size = 16 }: { id: MemoryDomain['id']; size?: number }) {
-  switch (id) {
-    case 'vram':
-      return <MemoryStick size={size} aria-hidden="true" />
-    case 'ram':
-      return <Cpu size={size} aria-hidden="true" />
-    case 'disk':
-      return <HardDrive size={size} aria-hidden="true" />
-  }
-}
-
 function BottleneckGlyph({ resource, size = 17 }: { resource: BottleneckInfo['resource']; size?: number }) {
   switch (resource) {
     case 'vram':
@@ -91,44 +81,6 @@ function BottleneckGlyph({ resource, size = 17 }: { resource: BottleneckInfo['re
     case 'none':
       return <Info size={size} aria-hidden="true" />
   }
-}
-
-function DomainBar({ domain }: { domain: MemoryDomain }) {
-  const percent = domain.sharePercent === null ? 0 : Math.min(100, domain.sharePercent)
-  const over = domain.sharePercent !== null && domain.sharePercent > 100
-  const statusText =
-    domain.status === 'fits'
-      ? domain.remainingBytes !== null
-        ? `запас ${formatBytes(domain.remainingBytes)}`
-        : 'помещается'
-      : domain.status === 'short'
-        ? domain.remainingBytes !== null
-          ? `не хватает ${formatBytes(Math.abs(domain.remainingBytes))}`
-          : 'не хватает'
-        : 'не используется'
-  const aria = `${domain.label}: ${statusText}; требуется ${formatBytes(domain.requiredBytes)}${domain.capacityBytes !== null ? ` из ${formatBytes(domain.capacityBytes)}` : ''}`
-  return (
-    <div className={`calc-domain calc-domain--${domain.status}`}>
-      <div className="calc-domain-head">
-        <span className="calc-domain-name">
-          <DomainGlyph id={domain.id} />
-          {domain.label}
-        </span>
-        <span className="calc-domain-values">
-          {domain.capacityBytes === null
-            ? formatBytes(domain.requiredBytes)
-            : `${formatBytes(domain.requiredBytes)} из ${formatBytes(domain.capacityBytes)}${domain.sharePercent !== null ? ` · ${formatPercent(domain.sharePercent)}` : ''}`}
-        </span>
-      </div>
-      <div className="calc-bar" role="img" aria-label={aria}>
-        <span className={`calc-bar-fill${over ? ' is-over' : ''}`} style={{ width: `${over ? 100 : percent}%` }} />
-      </div>
-      <div className="calc-domain-foot">
-        <span className="calc-domain-status">{statusText}</span>
-        <span className="calc-domain-note">{domain.note}</span>
-      </div>
-    </div>
-  )
 }
 
 function MissingBlock({ missing }: { missing: MissingParam[] }) {
@@ -453,10 +405,16 @@ function SourceBlock({ result }: { result: CalculatorResult }) {
 export interface CalculatorResultViewProps {
   result: CalculatorResult
   calcSource: 'server' | 'client'
+  /** Статус настоящего Magnitude CLI (для карточки Magnitude внизу результата). */
+  magnitudeLocal?: MagnitudeOverviewResponse | null
+  /** Переход на вкладку «Magnitude» (если настоящий расчёт доступен). */
+  onOpenMagnitude?: () => void
+  /** Скрыть карточку Magnitude (в режиме Magnitude она не нужна). */
+  showMagnitudeCard?: boolean
 }
 
 /** Полный результат оценки: вердикт, память, размещение, узкое место, улучшения, источник. */
-export function CalculatorResultView({ result, calcSource }: CalculatorResultViewProps) {
+export function CalculatorResultView({ result, calcSource, magnitudeLocal, onOpenMagnitude, showMagnitudeCard = true }: CalculatorResultViewProps) {
   const variant = result.model ? getVariant(result.model.variantId) : undefined
   return (
     <article className={`calc-result calc-verdict--${result.verdict}`} aria-labelledby="calc-result-title">
@@ -497,7 +455,7 @@ export function CalculatorResultView({ result, calcSource }: CalculatorResultVie
       {result.improvements.length > 0 && <ImprovementsBlock improvements={result.improvements} />}
       {result.warnings.length > 0 && <WarningsBlock warnings={result.warnings} />}
       <SourceBlock result={result} />
-      <MagnitudeCard status={result.magnitude} />
+      {showMagnitudeCard && <MagnitudeCard status={result.magnitude} local={magnitudeLocal} onOpenMagnitude={onOpenMagnitude} />}
     </article>
   )
 }

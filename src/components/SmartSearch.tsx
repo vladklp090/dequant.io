@@ -59,6 +59,28 @@ export function SmartSearch() {
   const rootRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
+  // Клик/тап вне `.smart-search` (поле, панель «Например», результаты и
+  // панель помощника — всё внутри rootRef) закрывает выпадающую панель.
+  // Слушаем pointerdown, а не click: панель успевает закрыться до клика по
+  // ссылке-результату, при этом клик по самой ссылке (pointerdown внутри
+  // rootRef) панель не закрывает, поэтому переход по ней срабатывает как
+  // раньше. Фаза capture — чтобы сработать, даже если обработчик цели
+  // останавливает всплытие. Ответ помощника живёт отдельно от open и не
+  // сбрасывается: закрытие панели поиска его не ломает.
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: PointerEvent) => {
+      const root = rootRef.current
+      if (!root) return
+      const target = event.target
+      if (target instanceof Node && root.contains(target)) return
+      setOpen(false)
+      setActive(-1)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [open])
+
   // Помощник: статус проверяем один раз с таймаутом; при выключенном/недоступном
   // сервере остаётся обычный поиск без каких-либо кнопок-обманок.
   const [assistantState, setAssistantState] = useState<{ checked: boolean; status: AssistantStatus | null }>({ checked: false, status: null })

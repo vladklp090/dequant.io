@@ -16,6 +16,15 @@ export {
   getVariant,
 } from './catalog.ts'
 export { ASSUMPTIONS, GIB } from './assumptions.ts'
+export {
+  assessWithMagnitude,
+  fetchMagnitudeJson,
+  fetchMagnitudeModel,
+  fetchMagnitudeOverview,
+  fetchMagnitudeSearch,
+  MagnitudeClientError,
+} from './magnitudeClient.ts'
 export * from './format.ts'
 export * from './magnitudeInfo.ts'
+export * from './magnitudeTypes.ts'
 export type * from './types.ts'
