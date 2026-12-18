@@ -272,6 +272,8 @@ New-NetFirewallRule -DisplayName "dequant.io 3030" -Direction Inbound -Protocol 
 
 Проверка после DNS: `https://kubim.ru/` (статика), `https://kubim.ru/models/openai-astra/` (preview), `https://kubim.ru/calculator` (реальный Magnitude через API ПК), поиск → помощник (Qwen3.5 4B). Локальный запасной вход: `https://vladi.tail2e855a.ts.net/`.
 
+> **Если открывать kubim.ru с того же ПК, где запущены Magnitude и Qwen:** Chrome может спросить разрешение «доступ к устройствам в локальной сети» — API идёт на `vladi.tail2e855a.ts.net`, который внутри tailnet резолвится в приватный `100.x`. Нажмите «Разрешить» (сервер уже отдаёт `Access-Control-Allow-Private-Network: true` для preflight). Внешние посетители получают публичный IP Tailscale Funnel, и это ограничение их не касается. Без разрешения сайт и справочный калькулятор работают, а помощник/реальный Magnitude честно показывают недоступность API; в этом случае с того же ПК откройте `https://vladi.tail2e855a.ts.net/` (тот же сайт, API same-origin).
+
 ### Свой сервер
 
 - Только статика: содержимое `dist/` (включая `logos/`, `images/`, `data/`, `sw.js`, `manifest.webmanifest`) выкладывается в корень; hash-роутинг не требует fallback, но для «красивых» URL можно настроить fallback на `index.html`, `Cache-Control: no-cache` для `index.html`/`sw.js` и `immutable`-кэш для `assets/`.

@@ -157,6 +157,11 @@ export function createDequantServer(config: ServerConfig): DequantServer {
           res.setHeader('Vary', 'Origin')
           res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
           res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept')
+          // Private Network Access: если публичная страница (kubim.ru) обращается
+          // к API на локальном IP (Tailscale 100.x на этом же ПК), Chrome может
+          // спросить разрешение на доступ к локальной сети. Заголовок нужен для
+          // preflight; сам пользователь при необходимости подтверждает доступ.
+          res.setHeader('Access-Control-Allow-Private-Network', 'true')
           res.setHeader('Access-Control-Max-Age', '600')
         }
         if (req.method === 'OPTIONS') {
