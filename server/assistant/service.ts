@@ -6,7 +6,9 @@ import {
   ASSISTANT_HISTORY_MAX_TOTAL_CHARS,
   SEARCH_FILTER_KEYS,
   hasDomainSignal,
+  isGreeting,
   isMemoryQuestion,
+  isSmallTalk,
   isSubstantiveQuestion,
   type AssistantAction,
   type AssistantAnswer,
@@ -14,6 +16,7 @@ import {
   type AssistantFallbackReason,
   type AssistantFilterChip,
   type AssistantHistoryMessage,
+  type AssistantIntent,
   type AssistantLimits,
   type AssistantRoute,
   type AssistantSearchBlock,
@@ -22,16 +25,29 @@ import {
   type SearchFilterKey,
 } from '../../src/lib/assistantTypes.ts'
 import { getKnowledgeIndex, resolveSearchResult, toResolvedSource, type IndexedSource, type KnowledgeIndex } from './knowledgeIndex.ts'
+import { buildNavigationCatalog, resolveNavigation, toPromptNavigation, type NavigationCandidate } from './navigation.ts'
 import { allowedDomainSources, allowedNumberSources, buildPrompt } from './prompt.ts'
 import { createProvider, type AssistantProvider } from './provider.ts'
-import { MAX_FRAGMENTS, MAX_SEARCH_RESULTS, detectConflicts, effectiveFilters, relevantSearchNote, retrieveSources, wantsModelPicks } from './retrieval.ts'
+import { MAX_FRAGMENTS, MAX_SEARCH_RESULTS, detectConflicts, effectiveFilters, retrieveSources, wantsModelPicks, type RetrievalResult, type SourceConflict } from './retrieval.ts'
 import { collectAllowedDomains, collectAllowedNumbers, extractJson, validateAssistantAnswer } from './validation.ts'
-import { limitWords, lowerFirst } from './text.ts'
+import { limitWords, matchesAny, namedQueryTokens } from './text.ts'
 
 /**
- * Сервис помощника: программные решения (обычный поиск, пустая выдача, память,
- * противоречия, строгие условия), вызов провайдера, строгая проверка ответа и
- * fallback на исходную выдачу поиска.
+ * Сервис помощника.
+ *
+ * При включённом помощнике ЛЮБОЙ непустой запрос уходит в LLM: приветствие,
+ * бессмыслица, посторонний запрос, название модели, вопрос о памяти,
+ * противоречивые данные, пустая выдача, follow-up. Сервер лишь:
+ *  - собирает лучшие доступные фрагменты (или пустой набор) и справочник
+ *    «Куда перейти» (разделы сайта + подходящие карточки);
+ *  - определяет тип запроса (intent) как подсказку модели и для вариантов по
+ *    умолчанию;
+ *  - вызывает провайдера, строго проверяет ответ и резолвит navigationIds в
+ *    безопасные внутренние ссылки;
+ *  - при сбое провайдера/проверки отдаёт дружелюбный fallback («Не получилось
+ *    получить ответ ИИ…») с вариантами перехода, а не «ошибку».
+ * Без модели остаются только инфраструктурные отказы: 400 (пустой/невалидный
+ * запрос), 429 (лимит), 503 (помощник выключен).
  */
 
 export interface AssistantServiceOptions {
@@ -156,20 +172,162 @@ export class RateLimiter {
 }
 
 const FAILURE_MESSAGES: Record<AssistantFallbackReason, string> = {
-  no_results: 'по запросу и условиям ничего не найдено',
-  no_strict_model_candidates: 'среди подтверждённых материалов нет подходящих моделей',
-  memory_calculation: 'расчёт памяти выполняет локальный калькулятор',
-  conflicting_data: 'материалы сайта расходятся в одном и том же факте',
-  provider_timeout: 'модель не ответила вовремя',
-  provider_unavailable: 'сервис модели недоступен',
-  provider_http_error: 'сервис модели вернул ошибку',
-  provider_bad_response: 'сервис модели вернул некорректный ответ',
-  invalid_json: 'ответ модели не является корректным JSON',
-  invalid_response: 'ответ модели не прошёл проверку схемы и источников',
-  unverified_claim: 'в ответе модели есть неподтверждённые числа или ссылки',
+  provider_timeout: 'сервис ИИ не ответил вовремя',
+  provider_unavailable: 'сервис ИИ сейчас недоступен',
+  provider_http_error: 'сервис ИИ временно не смог ответить',
+  provider_bad_response: 'сервис ИИ вернул неожиданный ответ',
+  invalid_json: 'не удалось собрать ответ по материалам сайта',
+  invalid_response: 'не удалось собрать ответ по материалам сайта',
+  unverified_claim: 'в ответе нашлись неподтверждённые данные',
 }
 
 const CALCULATOR_ACTION: AssistantAction = { label: 'Открыть локальный калькулятор', href: '/calculator' }
+
+/** Типы, для которых материалы сайта не передаются модели (ответ без фактов). */
+function isTalkIntent(intent: AssistantIntent): boolean {
+  return intent === 'greeting' || intent === 'small_talk' || intent === 'nonsense' || intent === 'off_topic'
+}
+
+/**
+ * Тип запроса. Определяется по текущему вопросу и контексту истории:
+ * приветствие/small talk → память/VRAM → модель (подбор, сравнение, названная
+ * модель, follow-up по моделям) → посторонний/непонятный → обычный вопрос.
+ */
+function detectIntent(input: {
+  query: string
+  intentQuery: string
+  filters: ReturnType<typeof effectiveFilters>
+  history: AssistantHistoryMessage[]
+  retrieval: RetrievalResult
+}): AssistantIntent {
+  const { query, intentQuery, filters, history, retrieval } = input
+  if (isGreeting(query)) return 'greeting'
+  if (isSmallTalk(query)) return 'small_talk'
+  if (isMemoryQuestion(query, filters)) return 'memory'
+  const named = namedQueryTokens(query)
+  const namedModels = named.length ? retrieval.modelPool.filter(source => matchesAny(source.titleStems, named).length > 0) : []
+  if (wantsModelPicks(intentQuery) || namedModels.length > 0) return 'model'
+  if (history.length > 0 && retrieval.modelPool.length > 0) return 'model'
+  if (!hasDomainSignal(query)) {
+    if (isSubstantiveQuestion(query)) return 'off_topic'
+    if (history.length > 0) return 'general'
+    return 'nonsense'
+  }
+  return 'general'
+}
+
+/** Подходящие карточки из выдачи для справочника «Куда перейти». */
+function collectNavigationSources(input: {
+  intent: AssistantIntent
+  fragments: IndexedSource[]
+  retrieval: RetrievalResult
+  outcome: ReturnType<typeof runSearch>
+  index: KnowledgeIndex
+}): IndexedSource[] {
+  const { intent, fragments, retrieval, outcome, index } = input
+  if (isTalkIntent(intent)) return []
+  const sources: IndexedSource[] = []
+  const add = (source: IndexedSource | null | undefined) => {
+    if (!source || sources.some(item => item.id === source.id)) return
+    sources.push(source)
+  }
+  for (const source of fragments) add(source)
+  if (intent !== 'memory') for (const source of retrieval.modelPool.slice(0, 4)) add(source)
+  for (const source of retrieval.docPool.slice(0, 3)) add(source)
+  for (const result of outcome.results.slice(0, 5)) add(resolveSearchResult(result, index))
+  return sources.slice(0, 14)
+}
+
+/** Примечание о расхождении данных — чтобы модель честно сказала о нём. */
+function conflictNote(conflict: SourceConflict | null): string | null {
+  if (!conflict) return null
+  const values = conflict.values.slice(0, 3).map(value => `«${limitWords(value.value, 12)}»`).join(' и ')
+  return `Расхождение в материалах сайта: поле «${conflict.field}» для «${conflict.entity}»: ${values}.`
+}
+
+/**
+ * Лучшие доступные фрагменты для промпта (до 5).
+ *
+ * Раньше строгие условия («русский язык», «диаризация», «бесплатно») отсекали
+ * все модели, и модель вообще не вызывалась. Теперь ИИ отвечает всегда, а
+ * строгие условия превращаются в оговорки: если обычный поиск нашёл подходящие
+ * по теме модели (например, ASR-модели для расшифровки встреч или
+ * speaker-diarization), они передаются модели как кандидаты вместе с
+ * примечаниями «язык/цена/диаризация не подтверждены». Модель не должна
+ * выдавать их за подтверждённые — за это отвечают промпт и строгая проверка.
+ */
+function selectPromptFragments(input: {
+  index: KnowledgeIndex
+  outcome: ReturnType<typeof runSearch>
+  retrieval: RetrievalResult
+  filters: ReturnType<typeof effectiveFilters>
+  intent: AssistantIntent
+  intentQuery: string
+}): IndexedSource[] {
+  const { index, outcome, retrieval, filters, intent, intentQuery } = input
+  const selected: IndexedSource[] = []
+  const add = (source: IndexedSource | null | undefined) => {
+    if (!source || selected.length >= MAX_FRAGMENTS || selected.some(item => item.id === source.id)) return
+    selected.push(source)
+  }
+  const isModelSource = (source: IndexedSource) => source.kind === 'model' || source.kind === 'online'
+  const modelsInSelected = () => selected.filter(isModelSource).length
+
+  if (intent === 'memory') {
+    for (const source of retrieval.fragments) add(source)
+    return selected
+  }
+
+  // Модели из обычной выдачи: при строгих условиях они не попали в строгий
+  // отбор, но по теме это лучшие кандидаты (с оговорками в примечаниях).
+  const outcomeModels: IndexedSource[] = []
+  for (const result of outcome.results) {
+    const source = resolveSearchResult(result, index)
+    if (!source || !isModelSource(source)) continue
+    if (outcomeModels.some(item => item.id === source.id)) continue
+    outcomeModels.push(source)
+    if (outcomeModels.length >= 4) break
+  }
+
+  if (intent === 'model') {
+    let relaxedModels: IndexedSource[] = []
+    if (retrieval.modelPool.length === 0 && outcomeModels.length === 0) {
+      // Снимаем только неподтверждаемые условия (язык/диаризацию), чтобы
+      // подобрать кандидатов по задаче/бесплатности/локальности/весам.
+      const relaxedFilters = { ...filters, russian: false, diarization: false }
+      if (relaxedFilters.free || relaxedFilters.task || relaxedFilters.local) {
+        relaxedModels = retrieveSources({ index, query: intentQuery, filters: relaxedFilters, outcome }).modelPool.slice(0, 3)
+      }
+    }
+    const models = [...retrieval.modelPool, ...outcomeModels, ...relaxedModels]
+    for (const source of models) {
+      if (modelsInSelected() >= 3) break
+      add(source)
+    }
+    for (const source of retrieval.fragments) add(source)
+    for (const source of models) add(source)
+    for (const source of retrieval.docPool.slice(0, 3)) add(source)
+    return selected
+  }
+
+  // Обычный вопрос/условия. Если строгие условия (язык/диаризация) отсеяли
+  // модели, сначала отдаём найденные по теме модели из выдачи (до 3), затем
+  // материалы: иначе документы займут все 5 слотов и ИИ не увидит кандидатов.
+  if (filters.russian || filters.diarization) {
+    for (const source of outcomeModels) {
+      if (modelsInSelected() >= 3) break
+      add(source)
+    }
+    for (const source of retrieval.fragments) add(source)
+  } else {
+    for (const source of retrieval.fragments) add(source)
+    for (const source of outcomeModels.slice(0, 2)) {
+      if (modelsInSelected() >= 2) break
+      add(source)
+    }
+  }
+  return selected
+}
 
 function dedupe(items: string[]): string[] {
   return [...new Set(items.map(item => item.trim()).filter(Boolean))]
@@ -323,17 +481,53 @@ export class AssistantService {
     const index = this.getIndex()
     const outcome = runSearch(query, { snapshot: index.snapshot, ignored })
     // Строгие условия (задача, бесплатность, локальный запуск, VRAM) берём
-    // только из текущего вопроса; история на них не влияет. А вот для
-    // понимания контекста (какие модели обсуждали, просьба сравнить/уточнить)
-    // используем последние реплики пользователя: это расширяет только
-    // текстовый поиск фрагментов, не ослабляя фильтры и не добавляя источников.
+    // только из текущего вопроса; история на них не влияет. Для контекста
+    // (какие модели обсуждали, follow-up «а дешевле?») используем последние
+    // реплики пользователя — только для текстового поиска фрагментов.
     const priorUserText = history.filter(message => message.role === 'user').map(message => message.content).join(' ').trim()
     const intentQuery = priorUserText ? `${priorUserText} ${query}`.trim() : query
-    // В чате любая осмысленная реплика — продолжение диалога: короткое «а дешевле?»
-    // или «сравни их» тоже уходит помощнику, даже если в нём нет вопросительного слова.
-    const substantive = isSubstantiveQuestion(query) || (history.length > 0 && query.length >= 2)
     const filters = effectiveFilters(query, ignored)
+    const retrieval = retrieveSources({ index, query: intentQuery, filters, outcome })
+    const intent = detectIntent({ query, intentQuery, filters, history, retrieval })
+    // Приветствие/small talk/бессмыслица/посторонний запрос: материалы сайта не
+    // передаём — иначе модель начинает отвечать о случайных статьях. Модель всё
+    // равно вызывается: текст ответа генерирует ИИ.
+    const fragments = isTalkIntent(intent) ? [] : selectPromptFragments({ index, outcome, retrieval, filters, intent, intentQuery })
+    const conflict = detectConflicts(fragments)[0] ?? null
     const search = searchBlock(outcome)
+
+    // Подсказки поиска (необязательный блок «Что можно сделать»).
+    if (intent === 'memory') {
+      search.suggestions = dedupe([...search.suggestions, 'Для расчёта памяти откройте локальный калькулятор: он покажет распределение памяти или «Недостаточно данных».'])
+    } else if (intent === 'model' && retrieval.modelPool.length === 0 && fragments.length > 0) {
+      const suggestions = dedupe([...search.suggestions, ...retrieval.strictSuggestions])
+      search.suggestions = suggestions.length ? suggestions : ['Снимите часть условий или уточните задачу.']
+    } else if (fragments.length === 0 && (intent === 'model' || intent === 'general')) {
+      const suggestions = dedupe([...search.suggestions, ...retrieval.strictSuggestions])
+      search.suggestions = suggestions.length ? suggestions : ['Уточните задачу или выберите раздел ниже.']
+    } else if ((intent === 'nonsense' || intent === 'off_topic') && search.suggestions.length === 0) {
+      search.suggestions = ['Спросите о подборе модели, сравнении, локальном запуске ИИ или калькуляторе.']
+    }
+    // Приветствию/small talk не нужны подсказки «Назовите задачу проще…»:
+    // ИИ уже предлагает варианты перехода и вопросы-подсказки.
+    if (intent === 'greeting' || intent === 'small_talk') search.suggestions = []
+
+    // Справочник «Куда перейти»: разделы сайта + подходящие карточки из выдачи.
+    const navigationSources = collectNavigationSources({ intent, fragments, retrieval, outcome, index })
+    const catalog: NavigationCandidate[] = buildNavigationCatalog(navigationSources)
+    const promptNavigation = toPromptNavigation(catalog)
+
+    // Примечания к промпту: оговорки поиска, что снять при строгих условиях,
+    // расхождение данных. Для приветствия/бессмыслицы/off-topic они не нужны.
+    const conflictText = conflictNote(conflict)
+    const promptNotes = isTalkIntent(intent)
+      ? []
+      : [
+          ...outcome.notes,
+          ...(intent === 'model' || intent === 'general' ? retrieval.strictSuggestions : []),
+          ...(conflictText ? [conflictText] : []),
+        ]
+
     const limits = this.status.limits
     const providerKind = this.status.provider ?? 'openai-compatible'
     const testProvider = this.status.testProvider
@@ -341,8 +535,8 @@ export class AssistantService {
     const finish = (input: {
       route: AssistantRoute
       reason: string
-      modelCalled: boolean
-      answer: AssistantAnswer | null
+      answer: AssistantAnswer
+      navigation: AssistantAskResponse['navigation']
       resolvedSources: ResolvedSource[]
       actions?: AssistantAction[]
       promptChars: number
@@ -352,11 +546,13 @@ export class AssistantService {
       body: {
         query,
         route: input.route,
+        intent,
         reason: input.reason,
-        modelCalled: input.modelCalled,
+        modelCalled: true,
         provider: providerKind,
         testProvider,
         answer: input.answer,
+        navigation: input.navigation,
         resolvedSources: input.resolvedSources,
         search,
         actions: input.actions ?? [],
@@ -367,173 +563,7 @@ export class AssistantService {
       },
     })
 
-    // 1. Обычный поиск: название модели/статьи, простые фильтры, список условий.
-    if (!substantive) {
-      return finish({
-        route: 'ordinary',
-        reason: 'Запрос обработан обычным поиском: название, статья или простые условия — генерация не требуется.',
-        modelCalled: false,
-        answer: null,
-        resolvedSources: resolveOutcomeSources(outcome, index),
-        promptChars: 0,
-      })
-    }
-
-    // 2. Вопрос о памяти/запуске: расчёты — не модели, направляем в калькулятор.
-    if (isMemoryQuestion(query, filters)) {
-      const resolvedSources = resolveOutcomeSources(outcome, index)
-      const rawNote = relevantSearchNote(outcome.notes, filters, query)
-      const note = rawNote && /недостаточно данных|памят|vram|видеопамят/i.test(rawNote) ? rawNote : null
-      const summary = limitWords(
-        `${note ?? 'Недостаточно данных: расчёт памяти и запуска зависит от варианта модели, квантования, контекста и оборудования.'} Расчёт памяти выполняет локальный калькулятор, а не помощник: одного объёма памяти недостаточно.`,
-        100,
-      )
-      const clarification = filters.vram
-        ? 'Укажите задачу, точный вариант модели, квантование и контекст: подбор по одному объёму VRAM не выполняется.'
-        : 'Укажите точный вариант модели, квантование, контекст и оборудование: без них расчёт памяти невозможен.'
-      const suggestions = dedupe([
-        ...outcome.suggestions,
-        ...(filters.vram ? [] : ['Для расчёта памяти откройте локальный калькулятор: он покажет распределение памяти или «Недостаточно данных».']),
-      ])
-      search.suggestions = suggestions
-      return finish({
-        route: 'memory',
-        reason: 'Вопрос о памяти и запуске: модель не вызывается; расчёт выполняет локальный калькулятор dequantLabs.',
-        modelCalled: false,
-        answer: {
-          status: 'insufficient_data',
-          summary,
-          recommendations: [],
-          sourceIds: resolvedSources.map(source => source.id),
-          clarification,
-          fallback: true,
-          fallbackReason: 'memory_calculation',
-        },
-        resolvedSources,
-        actions: [CALCULATOR_ACTION],
-        promptChars: 0,
-      })
-    }
-
-    // 3. Строгий отбор фрагментов (до 5) с учётом условий.
-    const retrieval = retrieveSources({ index, query: intentQuery, filters, outcome })
-    const fragments = retrieval.fragments
-    const modelCandidates = retrieval.modelPool
-
-    // 3a. Просят подобрать/сравнить модели, но подтверждённых моделей нет
-    // (при этом найденные материалы объясняют, какие условия снять).
-    if (wantsModelPicks(intentQuery) && modelCandidates.length === 0 && fragments.length > 0) {
-      const resolvedSources = fragments.map(toResolvedSource)
-      const labels = outcome.activeFilters.map(chip => `«${chip.label}»`).join(', ')
-      const note = relevantSearchNote(outcome.notes, filters, query)
-      let summary = `Недостаточно данных: среди подтверждённых материалов сайта нет моделей, удовлетворяющих условиям${labels ? ` (${labels})` : ''}.`
-      if (note) summary += ` ${note}`
-      summary = limitWords(summary, 100)
-      const clarification = filters.russian
-        ? 'Снимите условие «Русский язык» или проверьте поддержку языка в документации конкретной модели.'
-        : filters.diarization
-          ? 'Снимите условие «Разделение говорящих» или проверьте pipeline в карточке модели на Hugging Face.'
-          : 'Снимите часть условий или уточните задачу: помощник не подбирает модели без подтверждения в данных сайта.'
-      const suggestions = dedupe([...outcome.suggestions, ...retrieval.strictSuggestions])
-      search.suggestions = suggestions.length ? suggestions : ['Снимите часть условий или уточните задачу.']
-      return finish({
-        route: 'empty',
-        reason: 'Строгие условия отсекли все подтверждённые модели; модель не вызывалась, показаны найденные материалы и подсказки.',
-        modelCalled: false,
-        answer: {
-          status: 'insufficient_data',
-          summary,
-          recommendations: [],
-          sourceIds: resolvedSources.map(source => source.id),
-          clarification,
-          fallback: true,
-          fallbackReason: 'no_strict_model_candidates',
-        },
-        resolvedSources,
-        promptChars: 0,
-      })
-    }
-
-    // 3b. Нет ни одного фрагмента: без вызова модели объясняем, что не найдено.
-    if (fragments.length === 0) {
-      const offTopic = !hasDomainSignal(intentQuery)
-      if (offTopic) {
-        search.suggestions = ['Спросите о моделях, задачах или локальном запуске ИИ — например, о подборе модели для кода.']
-        return finish({
-          route: 'empty',
-          reason: 'Запрос вне тематики dequantLabs; модель не вызывалась.',
-          modelCalled: false,
-          answer: {
-            status: 'out_of_scope',
-            summary: 'Я помогаю только с выбором, сравнением и локальным запуском ИИ на dequantLabs. Запрос не относится к моделям, задачам или запуску ИИ.',
-            recommendations: [],
-            sourceIds: [],
-            clarification: null,
-            fallback: true,
-            fallbackReason: 'no_results',
-          },
-          resolvedSources: [],
-          promptChars: 0,
-        })
-      }
-      const resolvedSources = resolveOutcomeSources(outcome, index)
-      const note = relevantSearchNote(outcome.notes, filters, query)
-      const summary = note
-        ? limitWords(`Недостаточно данных: ${lowerFirst(note)}`, 100)
-        : 'Недостаточно данных: по запросу и условиям ничего не найдено.'
-      const suggestions = dedupe([...outcome.suggestions, ...retrieval.strictSuggestions])
-      search.suggestions = suggestions.length ? suggestions : ['Уточните задачу или снимите часть условий.']
-      const actions = /памят|vram|видеопамят|калькулятор/i.test(`${query} ${outcome.notes.join(' ')}`) ? [CALCULATOR_ACTION] : []
-      return finish({
-        route: 'empty',
-        reason: 'По запросу и строгим условиям не найдено материалов; модель не вызывалась.',
-        modelCalled: false,
-        answer: {
-          status: 'insufficient_data',
-          summary,
-          recommendations: [],
-          sourceIds: resolvedSources.map(source => source.id),
-          clarification: search.suggestions[0] ?? 'Уточните задачу или снимите часть условий.',
-          fallback: true,
-          fallbackReason: 'no_results',
-        },
-        resolvedSources,
-        actions,
-        promptChars: 0,
-      })
-    }
-
-    // 4. Противоречивые данные: не выбираем за пользователя и не зовём модель.
-    const conflicts = detectConflicts(fragments)
-    if (conflicts.length > 0) {
-      const conflictIds = new Set(conflicts.flatMap(conflict => conflict.values.map(value => value.sourceId)))
-      const conflictSources = fragments.filter(source => conflictIds.has(source.id)).map(toResolvedSource)
-      const first = conflicts[0]
-      const values = first.values.slice(0, 3).map(value => `«${limitWords(value.value, 12)}»`).join(' и ')
-      const summary = limitWords(
-        `Недостаточно данных: материалы сайта расходятся в поле «${first.field}» для «${first.entity}»: ${values}. Проверьте первоисточник в карточке, прежде чем выбирать.`,
-        100,
-      )
-      search.suggestions = ['Проверьте первоисточники в карточках моделей: данные сайта расходятся.']
-      return finish({
-        route: 'conflict',
-        reason: 'В найденных материалах есть противоречия; модель не вызывалась, показаны расходящиеся источники.',
-        modelCalled: false,
-        answer: {
-          status: 'insufficient_data',
-          summary,
-          recommendations: [],
-          sourceIds: conflictSources.map(source => source.id),
-          clarification: 'Уточните, какому источнику доверять, или проверьте первоисточник в карточке модели.',
-          fallback: true,
-          fallbackReason: 'conflicting_data',
-        },
-        resolvedSources: conflictSources,
-        promptChars: 0,
-      })
-    }
-
-    // 5. Генерация: лимит частоты, промпт, провайдер, строгая проверка, fallback.
+    // Единственный ранний выход после валидации запроса — лимит частоты (429).
     const limit = this.limiter.consume(ip, started)
     if (!limit.allowed) {
       return this.error(
@@ -545,17 +575,25 @@ export class AssistantService {
       )
     }
 
-    const prompt = buildPrompt({ question: query, sources: fragments, terms: retrieval.terms, notes: outcome.notes, history })
+    const prompt = buildPrompt({
+      question: query,
+      sources: fragments,
+      terms: retrieval.terms,
+      notes: promptNotes,
+      history,
+      intent,
+      navigation: promptNavigation,
+    })
 
+    // Дружелюбный fallback: без слова «ошибка» и без красного; всегда с вариантами перехода.
     const fallback = (fallbackReason: AssistantFallbackReason): AssistantServiceResult => {
       const outcomeSources = resolveOutcomeSources(outcome, index)
       const resolvedSources = outcomeSources.length ? outcomeSources : fragments.map(toResolvedSource)
       const message = FAILURE_MESSAGES[fallbackReason]
-      const summary = `Помощник не смог дать проверенный ответ: ${message}. Ниже — исходная выдача поиска; условия поиска не ослаблены.`
+      const summary = `Не получилось получить ответ ИИ: ${message}. Попробуйте ещё раз или выберите, куда перейти.`
       return finish({
         route: 'fallback',
-        reason: `Модель вызывалась, но ответ отклонён (${fallbackReason}); показана исходная выдача поиска.`,
-        modelCalled: true,
+        reason: `Модель вызывалась, но ответ не получен (${fallbackReason}); предложены варианты перехода.`,
         answer: {
           status: 'fallback',
           summary,
@@ -565,6 +603,7 @@ export class AssistantService {
           fallback: true,
           fallbackReason,
         },
+        navigation: resolveNavigation({ pickedIds: [], catalog, intent }),
         resolvedSources,
         promptChars: prompt.promptChars,
       })
@@ -577,49 +616,78 @@ export class AssistantService {
       return fallback('provider_unavailable')
     }
 
-    let providerResult
-    try {
-      providerResult = await provider.complete({
-        system: prompt.system,
-        user: prompt.user,
-        question: query,
-        fragments: prompt.fragments,
-        notes: outcome.notes,
-        terms: retrieval.terms,
-      })
-    } catch {
-      return fallback('provider_unavailable')
-    }
-    if (!providerResult.ok) return fallback(providerResult.reason)
-
-    const extracted = extractJson(providerResult.content)
-    if (!extracted.ok) return fallback('invalid_json')
-
     const context = {
       fragmentIds: new Set(prompt.fragments.map(fragment => fragment.id)),
       fragmentKinds: new Map(prompt.fragments.map(fragment => [fragment.id, fragment.kind] as const)),
-      allowedNumbers: collectAllowedNumbers([allowedNumberSources(prompt, query, outcome.notes)]),
+      allowedNumbers: collectAllowedNumbers([allowedNumberSources(prompt, query, promptNotes)]),
       allowedDomains: collectAllowedDomains([allowedDomainSources(prompt)]),
+      navigationIds: new Set(promptNavigation.map(item => item.id)),
     }
-    const validated = validateAssistantAnswer(extracted.value, context)
-    if (!validated.ok) return fallback(validated.reason)
 
-    return finish({
-      route: 'generated',
-      reason: 'Ответ сгенерирован моделью по найденным фрагментам и прошёл проверку (схема, источники, числа, ссылки).',
-      modelCalled: true,
-      answer: {
-        status: validated.answer.status,
-        summary: validated.answer.summary,
-        recommendations: validated.answer.recommendations,
-        sourceIds: validated.answer.sourceIds,
-        clarification: validated.answer.clarification,
-        fallback: false,
-        fallbackReason: null,
-      },
-      resolvedSources: fragments.map(toResolvedSource),
-      promptChars: prompt.promptChars,
-    })
+    // Модель 4B иногда выдаёт структурно невалидный ответ (лишнее поле,
+    // несовпавший sourceId, переполненный список). Один повтор обычно
+    // исправляет это; при невалидном JSON тоже пробуем ещё раз. Семантические
+    // претензии (unverified_claim) не повторяем — там важна строгость.
+    let lastFailure: { reason: AssistantFallbackReason; detail: string } | null = null
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      let providerResult
+      try {
+        providerResult = await provider.complete({
+          system: prompt.system,
+          user: prompt.user,
+          question: query,
+          fragments: prompt.fragments,
+          notes: promptNotes,
+          terms: retrieval.terms,
+          intent,
+          navigation: promptNavigation,
+          history,
+          conflict,
+        })
+      } catch {
+        return fallback('provider_unavailable')
+      }
+      if (!providerResult.ok) return fallback(providerResult.reason)
+
+      const extracted = extractJson(providerResult.content)
+      let validated: ReturnType<typeof validateAssistantAnswer> | null = null
+      if (!extracted.ok) {
+        lastFailure = { reason: 'invalid_json', detail: extracted.detail }
+      } else {
+        validated = validateAssistantAnswer(extracted.value, context)
+        if (!validated.ok) lastFailure = { reason: validated.reason, detail: validated.detail }
+      }
+
+      if (validated?.ok) {
+        return finish({
+          route: 'generated',
+          reason: `Ответ сгенерирован ИИ (тип запроса: ${intent}) и прошёл проверку: схема, источники, числа, ссылки и navigationIds.`,
+          answer: {
+            status: validated.answer.status,
+            summary: validated.answer.summary,
+            recommendations: validated.answer.recommendations,
+            sourceIds: validated.answer.sourceIds,
+            clarification: validated.answer.clarification,
+            fallback: false,
+            fallbackReason: null,
+          },
+          navigation: resolveNavigation({ pickedIds: validated.answer.navigationIds, catalog, intent }),
+          resolvedSources: fragments.map(toResolvedSource),
+          actions: intent === 'memory' ? [CALCULATOR_ACTION] : [],
+          promptChars: prompt.promptChars,
+        })
+      }
+
+      const retryable = lastFailure?.reason === 'invalid_response' || lastFailure?.reason === 'invalid_json'
+      if (attempt === 1 && retryable) {
+        if (process.env.NODE_ENV !== 'test') {
+          console.warn(`[assistant] ответ модели отклонён (${lastFailure?.reason}: ${lastFailure?.detail}); повторяем запрос (${intent})`)
+        }
+        continue
+      }
+      return fallback(lastFailure?.reason ?? 'invalid_response')
+    }
+    return fallback('invalid_response')
   }
 }
 

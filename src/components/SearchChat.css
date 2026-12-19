@@ -228,8 +228,7 @@
   margin: 0 0 5px;
   color: #9fe8c0;
   font: 700 11px 'PT Sans', sans-serif;
-  letter-spacing: .09em;
-  text-transform: uppercase;
+  letter-spacing: .01em;
 }
 
 .search-chat-eyebrow > svg {
@@ -278,7 +277,7 @@
   background: var(--paper);
   color: var(--ink);
   font: 700 10px 'PT Sans', sans-serif;
-  letter-spacing: .04em;
+  letter-spacing: .01em;
   white-space: nowrap;
 }
 
@@ -293,13 +292,13 @@
 }
 
 .search-chat-badge.is-warn {
-  border-color: color-mix(in oklab, var(--yellow) 46%, var(--grid));
-  background: color-mix(in oklab, var(--yellow) 14%, var(--surface));
+  background: var(--paper);
+  color: var(--body-ink);
 }
 
 .search-chat-badge.is-search {
-  border-color: color-mix(in oklab, var(--coral-ink) 40%, var(--grid));
-  background: color-mix(in oklab, var(--coral) 14%, var(--surface));
+  background: var(--paper);
+  color: var(--body-ink);
 }
 
 .search-chat-badge.is-neutral {
@@ -435,9 +434,70 @@
 .search-chat-section-label {
   margin: 0 0 7px;
   color: var(--muted-ink);
-  font: 600 10px 'PT Sans', sans-serif;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font: 600 11px 'PT Sans', sans-serif;
+  letter-spacing: .01em;
+}
+
+/* «Куда перейти»: варианты перехода от ИИ — сразу под ответом, до карточек
+   и источников. Переход только по клику; выглядит как карточки-кнопки. */
+.search-chat-nav-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-chat-nav-item {
+  min-width: 0;
+}
+
+.search-chat-nav-link {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  height: 100%;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in oklab, var(--coral-ink) 36%, var(--grid));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--coral) 8%, var(--surface));
+  color: var(--ink);
+  transition: border-color .16s ease-out, background-color .16s ease-out, transform .16s ease-out;
+}
+
+.search-chat-nav-link:hover {
+  border-color: var(--coral-ink);
+  background: color-mix(in oklab, var(--coral) 16%, var(--surface));
+  transform: translateY(-1px);
+}
+
+.search-chat-nav-link > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--coral-ink);
+}
+
+.search-chat-nav-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.search-chat-nav-label {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.search-chat-nav-desc {
+  color: var(--body-ink);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 /* Карточки вариантов моделей */
@@ -508,9 +568,8 @@
 .search-chat-variant-facts dt {
   margin: 0;
   color: var(--muted-ink);
-  font: 600 9px 'PT Sans', sans-serif;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font: 600 10px 'PT Sans', sans-serif;
+  letter-spacing: .01em;
 }
 
 .search-chat-variant-facts dd {
@@ -534,13 +593,12 @@
   display: block;
   margin-bottom: 1px;
   color: var(--muted-ink);
-  font: 600 9px 'PT Sans', sans-serif;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font: 600 10px 'PT Sans', sans-serif;
+  letter-spacing: .01em;
 }
 
 .search-chat-label-warn {
-  color: color-mix(in oklab, var(--yellow) 65%, var(--ink));
+  color: color-mix(in oklab, var(--coral-ink) 70%, var(--ink));
 }
 
 /* Источники и материалы */
@@ -601,9 +659,9 @@
   gap: 8px;
   margin: 10px 0 0;
   padding: 9px 11px;
-  border: 1px solid color-mix(in oklab, var(--yellow) 30%, var(--grid));
+  border: 1px solid var(--grid);
   border-radius: 12px;
-  background: color-mix(in oklab, var(--yellow) 7%, var(--paper));
+  background: color-mix(in oklab, var(--paper) 80%, transparent);
   color: var(--body-ink);
   font-size: 12px;
   line-height: 1.5;
@@ -613,16 +671,15 @@
 .search-chat-note > svg {
   flex: none;
   margin-top: 2px;
-  color: color-mix(in oklab, var(--yellow) 68%, var(--ink));
+  color: var(--muted-ink);
 }
 
 .search-chat-note strong {
   display: block;
   margin-bottom: 2px;
   color: var(--ink);
-  font: 600 10px 'PT Sans', sans-serif;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font: 600 11px 'PT Sans', sans-serif;
+  letter-spacing: .01em;
 }
 
 .search-chat-note p {
@@ -947,6 +1004,7 @@
 .search-chat-close:focus-visible,
 .search-chat-chip:focus-visible,
 .search-chat-action:focus-visible,
+.search-chat-nav-link:focus-visible,
 .search-chat-source:focus-visible,
 .search-chat-variant-head:focus-visible,
 .search-chat-retry:focus-visible,
@@ -1068,6 +1126,8 @@
   .smart-search-calc:hover,
   .search-chat-variant,
   .search-chat-variant:hover,
+  .search-chat-nav-link,
+  .search-chat-nav-link:hover,
   .search-chat-chip,
   .search-chat-chip:hover,
   .search-chat-action,

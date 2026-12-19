@@ -1,7 +1,8 @@
 import type { AssistantConfig } from '../config.ts'
 import type { PromptFragment } from './prompt.ts'
+import type { PromptNavigationItem } from './navigation.ts'
 import { StubProvider } from './stub.ts'
-import type { AssistantProviderKind } from '../../src/lib/assistantTypes.ts'
+import type { AssistantHistoryMessage, AssistantIntent, AssistantProviderKind } from '../../src/lib/assistantTypes.ts'
 
 /**
  * Провайдер генерации. Реальный провайдер — HTTP-клиент к OpenAI-совместимому
@@ -17,6 +18,18 @@ export interface ProviderRequest {
   fragments: PromptFragment[]
   notes: string[]
   terms: string[]
+  /** Тип запроса, определённый сервером (нужен stub и для подсказки модели). */
+  intent: AssistantIntent
+  /** Справочник «Куда перейти» (id/label/description, без href). */
+  navigation: PromptNavigationItem[]
+  /** История диалога (только контекст). */
+  history: AssistantHistoryMessage[]
+  /** Расхождение в данных для честного ответа (модель/stub не выбирают за пользователя). */
+  conflict: {
+    field: string
+    entity: string
+    values: { sourceId: string; value: string }[]
+  } | null
 }
 
 export type ProviderFailureReason = 'provider_timeout' | 'provider_unavailable' | 'provider_http_error' | 'provider_bad_response'

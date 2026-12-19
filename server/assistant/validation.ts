@@ -1,4 +1,5 @@
 import type { AssistantAnswerStatus, AssistantRecommendation, ResolvedSourceKind } from '../../src/lib/assistantTypes.ts'
+import { ASSISTANT_NAVIGATION_MAX_PICKS } from '../../src/lib/assistantTypes.ts'
 import { MAX_CLARIFICATION_WORDS, MAX_LIMITATION_WORDS, MAX_RECOMMENDATIONS, MAX_REASON_WORDS, MAX_SUMMARY_WORDS } from './prompt.ts'
 import { canonicalNumber, countWords, domainTokens, extractNumbers, findUrls } from './text.ts'
 
@@ -6,7 +7,11 @@ import { canonicalNumber, countWords, domainTokens, extractNumbers, findUrls } f
  * Строгая проверка структурированного ответа модели.
  *
  * Схема: { status, summary, recommendations:[{sourceId, reason, limitation}],
- *          sourceIds, clarification }.
+ *          sourceIds, clarification, navigationIds }.
+ * Ответы без фрагментов/sourceIds/recommendations разрешены (приветствие,
+ * small talk, непонятный или посторонний запрос) — это нормальный режим, а не
+ * ошибка. navigationIds могут быть пустыми/отсутствовать: сервер подставит
+ * контекстные варианты; неизвестные ID игнорируются, ссылки резолвит сервер.
  * Любое нарушение — повод показать исходную выдачу поиска (fallback), а не
  * «починить» ответ модели.
  */
@@ -21,6 +26,8 @@ export interface ParsedAssistantAnswer {
   recommendations: AssistantRecommendation[]
   sourceIds: string[]
   clarification: string | null
+  /** Известные ID справочника «Куда перейти» (неизвестные отброшены). */
+  navigationIds: string[]
 }
 
 export type ValidationFailureReason = 'invalid_json' | 'invalid_response' | 'unverified_claim'
@@ -37,9 +44,11 @@ export interface ValidationContext {
   allowedNumbers: Set<string>
   /** Домены из переданных записей сайта (плюс dequantLabs): только их можно упоминать. */
   allowedDomains: Set<string>
+  /** ID справочника «Куда перейти», переданного модели. */
+  navigationIds: Set<string>
 }
 
-const TOP_LEVEL_KEYS = ['status', 'summary', 'recommendations', 'sourceIds', 'clarification']
+const TOP_LEVEL_KEYS = ['status', 'summary', 'recommendations', 'sourceIds', 'clarification', 'navigationIds']
 const RECOMMENDATION_KEYS = ['sourceId', 'reason', 'limitation']
 const RECOMMENDABLE_KINDS: ResolvedSourceKind[] = ['model', 'online']
 
@@ -69,6 +78,22 @@ function textFields(answer: ParsedAssistantAnswer): string[] {
     fields.push(recommendation.reason, recommendation.limitation)
   }
   return fields.filter(Boolean)
+}
+
+/**
+ * Приводит ID источника к ID фрагмента. Модель иногда путает поля и пишет в
+ * sourceIds ID справочника «Куда перейти» (go:…/source:…) — если за префиксом
+ * стоит реальный переданный фрагмент, это безопасно приводим к нему. Всё
+ * остальное (выдуманные ID) отклоняется вызывающим кодом.
+ */
+function normalizeFragmentId(id: string, context: ValidationContext): string | null {
+  if (context.fragmentIds.has(id)) return id
+  for (const prefix of ['go:', 'source:']) {
+    if (!id.startsWith(prefix)) continue
+    const rest = id.slice(prefix.length)
+    if (context.fragmentIds.has(rest)) return rest
+  }
+  return null
 }
 
 export function validateAssistantAnswer(raw: unknown, context: ValidationContext): ValidationResult {
@@ -103,15 +128,22 @@ export function validateAssistantAnswer(raw: unknown, context: ValidationContext
   if (raw.sourceIds.some(item => typeof item !== 'string')) {
     return { ok: false, reason: 'invalid_response', detail: 'sourceIds должен содержать строки' }
   }
-  const sourceIds = [...new Set((raw.sourceIds as string[]).map(item => item.trim()))]
-  if (sourceIds.some(id => !id)) return { ok: false, reason: 'invalid_response', detail: 'пустой ID в sourceIds' }
+  const rawSourceIds = (raw.sourceIds as string[]).map(item => item.trim())
+  if (rawSourceIds.some(id => !id)) return { ok: false, reason: 'invalid_response', detail: 'пустой ID в sourceIds' }
+  const sourceIds: string[] = []
+  for (const rawId of rawSourceIds) {
+    const normalized = normalizeFragmentId(rawId, context)
+    if (normalized) {
+      if (!sourceIds.includes(normalized)) sourceIds.push(normalized)
+      continue
+    }
+    // ID справочника «Куда перейти» в sourceIds — не источник, а путаница полей:
+    // он не может ничего «протащить» в ответ, поэтому просто игнорируем.
+    if (rawId.startsWith('nav:') || context.navigationIds.has(rawId)) continue
+    return { ok: false, reason: 'invalid_response', detail: `выдуманный или недопустимый ID источника: ${rawId}` }
+  }
   if (sourceIds.length > context.fragmentIds.size) {
     return { ok: false, reason: 'invalid_response', detail: 'sourceIds содержит больше ID, чем передано фрагментов' }
-  }
-  for (const id of sourceIds) {
-    if (!context.fragmentIds.has(id)) {
-      return { ok: false, reason: 'invalid_response', detail: `выдуманный или недопустимый ID источника: ${id}` }
-    }
   }
 
   if (!Array.isArray(raw.recommendations)) return { ok: false, reason: 'invalid_response', detail: 'recommendations должен быть массивом' }
@@ -127,14 +159,15 @@ export function validateAssistantAnswer(raw: unknown, context: ValidationContext
     if (typeof item.sourceId !== 'string' || typeof item.reason !== 'string' || typeof item.limitation !== 'string') {
       return { ok: false, reason: 'invalid_response', detail: 'у рекомендации должны быть строковые sourceId, reason и limitation' }
     }
-    const sourceId = item.sourceId.trim()
+    const rawRecommendationSourceId = item.sourceId.trim()
     const reason = item.reason.trim()
     const limitation = item.limitation.trim()
-    if (!sourceId || !reason || !limitation) {
+    if (!rawRecommendationSourceId || !reason || !limitation) {
       return { ok: false, reason: 'invalid_response', detail: 'пустые поля рекомендации' }
     }
-    if (!context.fragmentIds.has(sourceId)) {
-      return { ok: false, reason: 'invalid_response', detail: `выдуманный или недопустимый ID в рекомендации: ${sourceId}` }
+    const sourceId = normalizeFragmentId(rawRecommendationSourceId, context)
+    if (!sourceId) {
+      return { ok: false, reason: 'invalid_response', detail: `выдуманный или недопустимый ID в рекомендации: ${rawRecommendationSourceId}` }
     }
     const kind = context.fragmentKinds.get(sourceId)
     if (!kind || !RECOMMENDABLE_KINDS.includes(kind)) {
@@ -156,11 +189,12 @@ export function validateAssistantAnswer(raw: unknown, context: ValidationContext
     recommendations.push({ sourceId, reason, limitation })
   }
 
-  if (status === 'ok' && sourceIds.length === 0) {
-    return { ok: false, reason: 'invalid_response', detail: 'status ok требует хотя бы один sourceId' }
-  }
-  if (status !== 'ok' && recommendations.length > 0) {
-    return { ok: false, reason: 'invalid_response', detail: 'рекомендации допустимы только при status ok' }
+  // status ok допускает пустые sourceIds: приветствие/small talk, непонятный
+  // или посторонний запрос — нормальные ответы без фрагментов.
+  // Рекомендации допустимы при любом статусе, кроме out_of_scope: ИИ может
+  // предложить кандидатов с оговорками и при «Недостаточно данных»/уточнении.
+  if (status === 'out_of_scope' && recommendations.length > 0) {
+    return { ok: false, reason: 'invalid_response', detail: 'рекомендации недопустимы при status out_of_scope' }
   }
   if (status === 'clarification' && !clarification) {
     return { ok: false, reason: 'invalid_response', detail: 'status clarification требует непустой clarification' }
@@ -169,7 +203,28 @@ export function validateAssistantAnswer(raw: unknown, context: ValidationContext
     return { ok: false, reason: 'invalid_response', detail: 'status out_of_scope не должен ссылаться на источники' }
   }
 
-  const answer: ParsedAssistantAnswer = { status, summary, recommendations, sourceIds, clarification }
+  // navigationIds: массив строк из справочника; отсутствие/пустой массив
+  // допустимы (сервер подставит варианты по умолчанию), неизвестные ID
+  // игнорируются, лишние/нестроковые/слишком длинные — нарушение схемы.
+  let navigationIds: string[] = []
+  if (raw.navigationIds !== undefined && raw.navigationIds !== null) {
+    if (!Array.isArray(raw.navigationIds)) {
+      return { ok: false, reason: 'invalid_response', detail: 'navigationIds должен быть массивом' }
+    }
+    if (raw.navigationIds.some(item => typeof item !== 'string')) {
+      return { ok: false, reason: 'invalid_response', detail: 'navigationIds должен содержать строки' }
+    }
+    const requested = [...new Set((raw.navigationIds as string[]).map(item => item.trim()))]
+    if (requested.some(id => !id)) {
+      return { ok: false, reason: 'invalid_response', detail: 'пустой ID в navigationIds' }
+    }
+    if (requested.length > ASSISTANT_NAVIGATION_MAX_PICKS) {
+      return { ok: false, reason: 'invalid_response', detail: `navigationIds: не больше ${ASSISTANT_NAVIGATION_MAX_PICKS} пунктов` }
+    }
+    navigationIds = requested.filter(id => context.navigationIds.has(id))
+  }
+
+  const answer: ParsedAssistantAnswer = { status, summary, recommendations, sourceIds, clarification, navigationIds }
 
   // URL/домены и markdown-ссылки в тексте модели запрещены. Домен без схемы
   // допустим, только если он уже есть в переданных записях сайта.

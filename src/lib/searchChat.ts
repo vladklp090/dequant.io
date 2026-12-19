@@ -5,6 +5,7 @@ import {
   ASSISTANT_HISTORY_MAX_MESSAGES,
   ASSISTANT_HISTORY_MAX_TOTAL_CHARS,
   hasDomainSignal,
+  isGreetingOrSmallTalk,
   isSubstantiveQuestion,
   type AssistantAskResponse,
   type AssistantHistoryMessage,
@@ -14,8 +15,8 @@ import {
 /**
  * Клиентская логика чат-поиска dequantLabs:
  *  - курируемые вопросы-подсказки и их ранжирование по вводу;
- *  - критерий автозапуска ИИ после паузы;
- *  - текст ответа для обычного поиска (маршрут ordinary) в чате;
+ *  - критерий автозапуска ИИ после паузы (приветствия, вопросы, обычные фразы);
+ *  - текст ответа ассистента (всегда AI-summary; детерминированных заглушек нет);
  *  - карточки вариантов моделей и follow-up подсказки из ответа сервера;
  *  - история чата для многоходовых запросов (последние 2 пары реплик).
  *
@@ -168,17 +169,26 @@ export function promptSuggestions(query: string, limit = 3, excludeText?: string
 }
 
 /**
- * Автозапуск ИИ после паузы: только осмысленная фраза. Название модели/один
- * токен («Qwen4-Max», «whisper») сюда не попадает — для них остаётся обычный
- * поиск. Пользовательский пример «расшифровать встречу на русском бесплатно»
- * проходит: есть тематика и несколько слов.
+ * Автозапуск ИИ после паузы. Новое поведение: ИИ отвечает на любой запрос,
+ * поэтому автозапуск срабатывает для приветствий/small talk («привет»,
+ * «здравствуйте», «hello», «спасибо»), вопросов и обычных фраз из нескольких
+ * слов («openai astra», «расшифровать встречу на русском бесплатно», даже
+ * «фывфыв абракадабра»). Короткий технический токен вроде «vram», «whisper» или
+ * «qwen4» автозапуск НЕ запускает — он остаётся в быстром поиске до Enter или
+ * клика по подсказке (тогда ИИ отвечает сразу).
  */
 export function shouldAutoStart(query: string): boolean {
   const trimmed = query.trim()
-  if (trimmed.length < 8) return false
+  if (!trimmed) return false
+  const words = trimmed.split(/\s+/).filter(Boolean)
+  if (isGreetingOrSmallTalk(trimmed)) return true
   if (isSubstantiveQuestion(trimmed)) return true
-  if (!hasDomainSignal(trimmed)) return false
-  return trimmed.split(/\s+/).filter(Boolean).length >= 2
+  // Обычная фраза из нескольких слов (в т.ч. «openai astra» и бессмыслица).
+  if (words.length >= 2 && trimmed.length >= 8) return true
+  // Одиночное «длинное» слово без тематики («абракадабра») — тоже запрос к ИИ;
+  // короткие технические токены (vram, whisper, qwen4) сюда не попадают.
+  if (words.length === 1 && trimmed.length >= 8 && !hasDomainSignal(trimmed) && !isSubstantiveQuestion(trimmed)) return true
+  return false
 }
 
 export interface VariantFact {
@@ -213,7 +223,7 @@ export interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   text: string
-  /** Ответ сервера для сообщения ассистента (включая ordinary-подбор). */
+  /** Ответ сервера для сообщения ассистента (ИИ-ответ + навигация/карточки/источники). */
   result?: AssistantAskResponse
 }
 
@@ -277,9 +287,13 @@ function variantFromSource(source: ResolvedSource, reason?: string, limitation?:
  * 1) рекомендации ИИ (с причиной и ограничением);
  * 2) остальные модели/онлайн-модели из resolvedSources;
  * 3) модели из выдачи обычного поиска — чтобы даже при «Недостаточно данных»
- *    пользователь видел подходящие варианты (и при route: ordinary тоже).
+ *    или fallback пользователь видел подходящие варианты.
+ * Для приветствия, small talk, бессмыслицы и постороннего запроса карточки не
+ * показываем: там сначала варианты перехода («Куда перейти»), а не модели.
  */
 export function variantCards(result: AssistantAskResponse, limit = 6): VariantCard[] {
+  if (result.intent === 'greeting' || result.intent === 'small_talk' || result.intent === 'nonsense' || result.intent === 'off_topic') return []
+  if (result.answer?.status === 'out_of_scope') return []
   const cards: VariantCard[] = []
   const seen = new Set<string>()
   const push = (card: VariantCard) => {
@@ -339,16 +353,9 @@ export function extraSources(result: AssistantAskResponse, cards: VariantCard[])
   return links
 }
 
-/** Текст ответа ассистента: для ordinary — честный подбор по каталогу, иначе summary модели. */
+/** Текст ответа ассистента: всегда AI-summary (в т.ч. для fallback — дружелюбный текст сервера). */
 export function assistantReplyText(result: AssistantAskResponse): string {
-  if (result.route !== 'ordinary') {
-    return result.answer?.summary ?? 'Помощник не сформировал ответ. Условия поиска не ослаблены.'
-  }
-  const total = result.search.total
-  if (total === 0) {
-    return `По запросу «${result.query}» в каталоге ничего не нашлось. Условия поиска не ослаблены — попробуйте сформулировать задачу проще или снять часть условий.`
-  }
-  return `Подобрал варианты по запросу «${result.query}»: найдено ${total}. Это подбор по каталогу dequantLabs, без обращения к модели. Чтобы ИИ сравнил модели и объяснил выбор, задайте вопрос — например, «какая из них лучше для моей задачи?».`
+  return result.answer?.summary ?? 'Не получилось получить ответ ИИ. Попробуйте ещё раз или выберите раздел ниже.'
 }
 
 /**

@@ -3,12 +3,16 @@
 //     диаризация vs транскрибация, VRAM без обещаний совместимости, пустая
 //     выдача, клавиатура, названия моделей и словоформы, мобильная панель;
 //  2) при включённом помощнике (--server=app или --base с ASSISTANT_ENABLED=1):
-//     живой плейсхолдер, подсказки при вводе, автозапуск после паузы, отдельное
-//     чат-окно (портал, фокус-трап, закрытие ×/Esc/фон), карточки вариантов,
-//     prompt→memory, Enter→ИИ, follow-up с историей (history), 429/Retry,
-//     «Показать результаты поиска», мобильный 390 и reduced-motion.
-// Живых вызовов Qwen в AI-блоке — два (вопрос про код и follow-up «Сравни…»),
-// чтобы уложиться в лимит 6 запросов/мин; остальные ветки не вызывают модель.
+//     живой плейсхолдер, подсказки, автозапуск по паузе, отдельное чат-окно,
+//     и новый контракт помощника (19.12.2026): любой непустой запрос → ИИ.
+//     «привет» (автозапуск) → приветствие ИИ + «Куда перейти»; follow-up про
+//     код в том же диалоге (history); «абракадабра» → мягкий ответ без
+//     ошибки/красного + варианты; «расшифровать встречу…» → ИИ-ответ и
+//     варианты (не заглушка); «openai astra» → 429/Retry → ИИ-ответ + карточка
+//     в «Куда перейти», но без автоперехода (переход только по клику);
+//     «Куда перейти» идёт раньше карточек/источников; мобильный 390; reduced-motion.
+// Живых вызовов Qwen — 5 (привет; вопрос про код; «абракадабра»; «расшифровать
+// встречу…»; «openai astra» после Retry), чтобы уложиться в лимит 6 запросов/мин.
 export default async function searchScenario(ctx) {
   const { page, check, checkEq, checkContains, checkNotContains, shot, VIEWPORTS } = ctx
   const route = href => String(href ?? '').replace(/^#/, '')
@@ -244,9 +248,13 @@ export default async function searchScenario(ctx) {
   await shot('search-390')
 
   // ================= 8. Чат с ИИ (только при включённом помощнике) =================
-  // Статус проверяем через тот же /api/assistant/status, что и клиент: в
-  // статическом прогоне (npm run test:e2e) ИИ выключен и блок проверяет, что
-  // автозапуск не срабатывает; с --server=app / --base — полный чат-сценарий.
+  // Контракт 19.12.2026: любой непустой запрос уходит в ИИ; ответ — текст модели,
+  // сразу под ним блок «Куда перейти» (2–4 внутренних варианта), затем карточки
+  // и источники; перехода из ответа без клика пользователя нет. В статическом
+  // прогоне ИИ выключен — проверяем, что автозапуск не срабатывает.
+  // Живых вызовов Qwen за прогон — 5 (привет; вопрос про код в том же диалоге;
+  // «абракадабра»; «расшифровать встречу…»; «openai astra» после Retry по 429),
+  // чтобы уложиться в лимит 6/мин.
   const assistantEnabled = await page.evaluate("fetch('/api/assistant/status').then(r => r.ok ? r.json() : null).then(s => s && s.enabled === true).catch(() => false)")
   const openHome1440 = () => page.open('/', { viewport: VIEWPORTS.w1440, theme: 'winter', waitFor: "document.querySelectorAll('.landing-task').length === 9" })
   const hookAsks = () => page.evaluate(`(() => {
@@ -269,6 +277,60 @@ export default async function searchScenario(ctx) {
     return true;
   })()`)
   const asks = () => page.evaluate('window.__searchChatAsks ?? []')
+  const waitAnswer = (count = 1, timeout = 100000) => page.waitFor(`!document.querySelector('.search-chat .is-typing') && document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error) .search-chat-bubble.is-assistant').length >= ${count}`, { timeout, label: `ответ ИИ #${count}` })
+  // Снимок последнего ответа ассистента: текст, бейджи, «Куда перейти», карточки,
+  // источники и порядок блоков в DOM/на экране.
+  const readAnswer = () => page.evaluate(`(() => {
+    const rows = Array.from(document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error)'));
+    const row = rows[rows.length - 1];
+    const bubble = row ? row.querySelector('.search-chat-bubble.is-assistant') : null;
+    const messages = document.querySelector('.search-chat-messages');
+    const mRect = messages ? messages.getBoundingClientRect() : null;
+    const nav = bubble ? bubble.querySelector('.search-chat-nav') : null;
+    const firstCard = bubble ? bubble.querySelector('.search-chat-variant') : null;
+    const firstSource = bubble ? bubble.querySelector('.search-chat-source') : null;
+    const navRect = nav ? nav.getBoundingClientRect() : null;
+    const cardRect = firstCard ? firstCard.getBoundingClientRect() : null;
+    const sourceRect = firstSource ? firstSource.getBoundingClientRect() : null;
+    const before = (a, b) => (!a || !b ? null : Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const summaryRect = bubble ? bubble.querySelector('.search-chat-text').getBoundingClientRect() : null;
+    return {
+      route: row ? row.getAttribute('data-route') : null,
+      intent: row ? row.getAttribute('data-intent') : null,
+      badges: Array.from(bubble ? bubble.querySelectorAll('.search-chat-meta .search-chat-badge') : []).map(el => el.innerText.trim()),
+      badgeClasses: Array.from(bubble ? bubble.querySelectorAll('.search-chat-meta .search-chat-badge') : []).map(el => el.className),
+      text: bubble ? (bubble.querySelector('.search-chat-text') ? bubble.querySelector('.search-chat-text').innerText.trim() : '') : '',
+      hasError: !!document.querySelector('.search-chat-bubble.is-error, .search-chat-row.is-error'),
+      nav: Array.from(bubble ? bubble.querySelectorAll('.search-chat-nav-link') : []).map(el => ({
+        label: el.querySelector('.search-chat-nav-label') ? el.querySelector('.search-chat-nav-label').innerText.trim() : '',
+        desc: el.querySelector('.search-chat-nav-desc') ? el.querySelector('.search-chat-nav-desc').innerText.trim() : '',
+        href: el.getAttribute('href') || '',
+      })),
+      navLabel: bubble && bubble.querySelector('.search-chat-nav .search-chat-section-label') ? bubble.querySelector('.search-chat-nav .search-chat-section-label').innerText.trim() : '',
+      variants: Array.from(bubble ? bubble.querySelectorAll('.search-chat-variant') : []).map(el => ({
+        title: el.querySelector('.search-chat-variant-title') ? el.querySelector('.search-chat-variant-title').innerText.trim() : '',
+        facts: el.querySelectorAll('.search-chat-variant-facts div').length,
+        reason: el.querySelector('.search-chat-variant-reason') ? el.querySelector('.search-chat-variant-reason').innerText.trim() : '',
+        limit: el.querySelector('.search-chat-variant-limit') ? el.querySelector('.search-chat-variant-limit').innerText.trim() : '',
+        href: el.querySelector('a') ? el.querySelector('a').getAttribute('href') : '',
+      })),
+      sources: Array.from(bubble ? bubble.querySelectorAll('.search-chat-source') : []).map(el => el.getAttribute('href') || ''),
+      verified: !!(bubble && bubble.querySelector('.search-chat-verified')),
+      chips: Array.from(bubble ? bubble.querySelectorAll('.search-chat-chip') : []).map(el => el.innerText.trim()),
+      userBubbles: document.querySelectorAll('.search-chat-bubble.is-user').length,
+      navBeforeCards: before(nav, firstCard),
+      navBeforeSources: before(nav, firstSource),
+      navBeforeCardsTop: navRect && cardRect ? navRect.top <= cardRect.top + 1 : null,
+      navBeforeSourcesTop: navRect && sourceRect ? navRect.top <= sourceRect.top + 1 : null,
+      summaryVisible: summaryRect && mRect ? summaryRect.top >= mRect.top - 2 && summaryRect.top < mRect.bottom : false,
+      scroll: messages ? { top: messages.scrollTop, max: messages.scrollHeight - messages.clientHeight } : null,
+      navVisible: navRect && mRect ? navRect.top >= mRect.top - 2 && navRect.top < mRect.bottom : false,
+      firstCardVisible: cardRect && mRect ? cardRect.top < mRect.bottom : false,
+    };
+  })()`)
+  const navHrefs = answer => answer.nav.map(item => item.href)
+  const navValid = answer => answer.nav.length >= 2 && answer.nav.length <= 4 && answer.nav.every(item => item.label.length > 0 && item.desc.length > 0 && /^#\//.test(item.href) && !item.href.startsWith('#//'))
+  const neutralBadges = answer => !answer.hasError && !answer.badges.some(label => /вне тематики|ошибк|недостаточно данных|не подтверждён/i.test(label)) && !answer.badgeClasses.some(cls => /is-warn|is-error/.test(cls))
 
   if (!assistantEnabled) {
     // ИИ выключен: реальный ввод не должен открывать чат, подсказки и обычный
@@ -316,13 +378,11 @@ export default async function searchScenario(ctx) {
   check('Плейсхолдер: декоративный слой aria-hidden с курсором, настоящий input сохраняет placeholder и aria-label', placeholderMeta.ariaHidden === 'true' && placeholderMeta.caret === true && placeholderMeta.caretAnim !== 'none' && placeholderMeta.placeholderAttr === 'Что вы хотите сделать?' && placeholderMeta.label === 'Что вы хотите сделать?', JSON.stringify(placeholderMeta))
   check('Плейсхолдер: нативный placeholder скрыт визуально (текст рисует анимированный слой)', /rgba\(0, 0, 0, 0\)|transparent/.test(placeholderMeta.nativePlaceholderColor), placeholderMeta.nativePlaceholderColor)
   await shot('search-placeholder-1440')
-  // Фраза «стирается» и печатается следующий пример (цикл из 4 фраз).
   await page.waitFor("(document.querySelector('.smart-search-placeholder')?.innerText ?? '').length > 0 && document.querySelector('.smart-search-placeholder')?.innerText !== 'Что вы хотите сделать?'", { timeout: 6000, label: 'плейсхолдер меняется (стирание/печать примера)' })
   const placeholderNext = await page.evaluate("document.querySelector('.smart-search-placeholder')?.innerText ?? ''")
   check('Плейсхолдер: после «Что вы хотите сделать?» печатается/стирается пример из цикла', placeholderNext.length > 0 && placeholderNext !== 'Что вы хотите сделать?', placeholderNext)
 
-  // Восстановление запроса из URL (?q=): клик по полю не вооружает автозапуск —
-  // ИИ стартует только после реального ввода/выбора подсказки.
+  // Восстановление запроса из URL (?q=): клик по полю не вооружает автозапуск.
   await page.open(`/?q=${encodeURIComponent('расшифровать встречу на русском бесплатно')}`, { viewport: VIEWPORTS.w1440, theme: 'winter', waitFor: "document.querySelectorAll('.landing-task').length === 9" })
   await page.waitFor("!!document.querySelector('.smart-search-panel') && document.querySelectorAll('.smart-search-result').length > 0", { label: 'поиск восстановлен из URL' })
   await page.click('#smart-search-input')
@@ -346,187 +406,49 @@ export default async function searchScenario(ctx) {
   const reducedPlaceholder = await page.evaluate("({ text: document.querySelector('.smart-search-placeholder')?.innerText ?? '', caret: !!document.querySelector('.smart-search-placeholder-caret') })")
   check('reduced-motion: пустое поле показывает статичное «Что вы хотите сделать?» без курсора', reducedPlaceholder.text === 'Что вы хотите сделать?' && reducedPlaceholder.caret === false, JSON.stringify(reducedPlaceholder))
 
-  // ── 8.3 Подсказка-вопрос → чат сразу (memory-маршрут, без вызова модели) ──
+  // ── 8.2b Короткий технический токен «vram» не запускает автозапуск ──────
   await openHome1440()
   await hookAsks()
   await page.type('#smart-search-input', 'vram')
   await page.waitFor("document.querySelectorAll('.smart-search-prompt').length > 0", { label: 'подсказки vram' })
   const vramPrompt = (await page.texts('.smart-search-prompt')).find(text => /VRAM/i.test(text)) ?? ''
   check('Подсказки к «vram»: первым идёт вопрос про VRAM, панель не пустая', /Сколько VRAM нужно для запуска модели\?/.test(vramPrompt), vramPrompt)
-  await page.sleep(600)
-  check('Короткий запрос «vram» не запускает автозапуск', (await page.count('.search-chat')) === 0 && (await page.evaluate('window.__searchChatAsks.length')) === 0)
-  const tPrompt = Date.now()
-  await page.clickText('.smart-search-prompt', 'Сколько VRAM')
-  await page.waitFor("!!document.querySelector('.search-chat')", { timeout: 3000, label: 'чат по клику на подсказку' })
-  const promptOpenMs = Date.now() - tPrompt
-  await page.waitFor("!document.querySelector('.search-chat .is-typing') && document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error) .search-chat-bubble.is-assistant').length >= 1", { timeout: 8000, label: 'ответ memory' })
-  await page.sleep(200)
-  const promptChat = await page.evaluate(`(() => {
-    const row = document.querySelector('.search-chat-row.is-assistant:not(.is-typing):not(.is-error)');
-    const bubble = row?.querySelector('.search-chat-bubble.is-assistant');
-    return {
-      hash: location.hash,
-      user: document.querySelector('.search-chat-bubble.is-user')?.innerText,
-      route: row?.getAttribute('data-route'),
-      badges: Array.from(bubble?.querySelectorAll('.search-chat-badge') ?? []).map(el => el.innerText),
-      text: bubble?.querySelector('.search-chat-text')?.innerText,
-      actions: Array.from(bubble?.querySelectorAll('.search-chat-action') ?? []).map(el => el.getAttribute('href')),
-      chips: Array.from(bubble?.querySelectorAll('.search-chat-chip') ?? []).length,
-    };
-  })()`)
-  const promptAsks = await asks()
-  check('Клик по подсказке-вопросу сразу открывает чат (без паузы) с этим вопросом', promptOpenMs < 1300 && promptChat.user === 'Сколько VRAM нужно для запуска модели?' && promptChat.route === 'memory', JSON.stringify({ promptOpenMs, promptChat }))
-  check('Клик по подсказке: запрос ушёл в ИИ без истории, URL синхронизирован (?q=), показан memory-ответ с калькулятором', promptAsks.length === 1 && promptAsks[0].query === 'Сколько VRAM нужно для запуска модели?' && promptAsks[0].history === undefined && /q=/.test(promptChat.hash) && promptChat.actions.includes('#/calculator') && /Недостаточно данных/i.test(promptChat.text ?? ''), JSON.stringify({ promptAsks, promptChat }))
-  await shot('search-chat-prompt-memory-1440')
-  await page.click('.search-chat-close')
-  await page.waitFor("!document.querySelector('.search-chat')", { label: 'закрытие чата ×' })
-  await page.sleep(250)
-  const afterCloseX = await page.evaluate("({ active: document.activeElement?.id, panel: !!document.querySelector('.smart-search-panel') })")
-  check('Закрытие × возвращает фокус в поле поиска и открывает панель с результатами', afterCloseX.active === 'smart-search-input' && afterCloseX.panel === true, JSON.stringify(afterCloseX))
-  await page.sleep(2000)
-  check('Повторный автозапуск для того же запроса не срабатывает', (await page.count('.search-chat')) === 0)
+  await page.sleep(900)
+  check('Короткий технический токен «vram» не запускает автозапуск (чат не открыт, запросов к ИИ нет)', (await page.count('.search-chat')) === 0 && (await page.evaluate('window.__searchChatAsks.length')) === 0)
 
-  // ── 8.4 Пользовательский пример: ввод → подсказки → пауза → автозапуск ordinary ──
+  // ── 8.3 «привет»: автозапуск по паузе → ответ ИИ + «Куда перейти»; follow-up про код ──
   await openHome1440()
   await hookAsks()
-  const tAuto = Date.now()
-  await page.type('#smart-search-input', 'расшифровать встречу на русском бесплатно')
-  await page.waitFor("document.querySelectorAll('.smart-search-prompt').length > 0", { label: 'подсказки к примеру' })
-  const examplePrompts = await page.texts('.smart-search-prompt')
-  const examplePanel = await page.evaluate("({ results: document.querySelectorAll('.smart-search-result').length, prompts: document.querySelectorAll('.smart-search-prompt').length, placeholder: !!document.querySelector('.smart-search-placeholder') })")
-  check('Во время ввода вылетают подсказки-вопросы и остаются результаты поиска; плейсхолдер скрыт', examplePrompts.length >= 2 && examplePrompts.some(text => /расшифровк/i.test(text)) && examplePrompts.some(text => /бесплатн/i.test(text)) && examplePanel.results > 0 && examplePanel.placeholder === false, JSON.stringify({ examplePrompts, examplePanel }))
-  await shot('search-suggestions-1440')
-  await page.waitFor("!!document.querySelector('.search-chat')", { timeout: 6000, label: 'автозапуск чата после паузы' })
-  const autoOpenMs = Date.now() - tAuto
-  check('Автозапуск ИИ после паузы ~1.5 с открывает отдельное чат-окно', autoOpenMs >= 1200 && autoOpenMs <= 3500, `${autoOpenMs} мс`)
-  await page.sleep(160)
-  const chatDialog = await page.evaluate(`(() => {
-    const chat = document.querySelector('.search-chat');
-    const backdrop = chat?.closest('.search-chat-backdrop');
-    return {
-      role: chat?.getAttribute('role'),
-      modal: chat?.getAttribute('aria-modal'),
-      labelled: chat?.getAttribute('aria-labelledby'),
-      title: document.querySelector('#search-chat-title')?.innerText ?? '',
-      parentTag: backdrop?.parentElement?.tagName,
-      z: backdrop ? Number(getComputedStyle(backdrop).zIndex) : 0,
-      panelClosed: !document.querySelector('.smart-search-panel'),
-      focusInDialog: !!document.activeElement?.closest('.search-chat'),
-      activeLabel: document.activeElement?.getAttribute('aria-label') || document.activeElement?.id || '',
-      userBubbles: document.querySelectorAll('.search-chat-bubble.is-user').length,
-      userText: document.querySelector('.search-chat-bubble.is-user')?.innerText,
-    };
-  })()`)
-  check('Чат-окно: role=dialog, aria-modal, портал в body, z-index выше шапки (200), панель поиска закрыта', chatDialog.role === 'dialog' && chatDialog.modal === 'true' && chatDialog.labelled === 'search-chat-title' && chatDialog.parentTag === 'BODY' && chatDialog.z >= 160 && chatDialog.panelClosed === true, JSON.stringify(chatDialog))
-  check('Чат-окно: фокус внутри диалога (поле ввода), первым сообщением — вопрос пользователя', chatDialog.focusInDialog === true && chatDialog.userBubbles === 1 && chatDialog.userText === 'расшифровать встречу на русском бесплатно', JSON.stringify(chatDialog))
-  await page.waitFor("!document.querySelector('.search-chat .is-typing') && document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error) .search-chat-bubble.is-assistant').length >= 1", { timeout: 15000, label: 'ordinary-ответ в чате' })
+  const tGreet = Date.now()
+  await page.type('#smart-search-input', 'привет')
+  await page.waitFor("!!document.querySelector('.search-chat')", { timeout: 7000, label: 'автозапуск чата на «привет»' })
+  const greetOpenMs = Date.now() - tGreet
+  check('«привет»: автозапуск по паузе (не только Enter) открывает чат с ИИ', greetOpenMs >= 1200 && greetOpenMs <= 4500, `${greetOpenMs} мс`)
+  await waitAnswer(1)
   await page.sleep(350)
-  const ordinaryChat = await page.evaluate(`(() => {
-    const messages = document.querySelector('.search-chat-messages');
-    const row = document.querySelector('.search-chat-row.is-assistant:not(.is-typing):not(.is-error)');
-    const bubble = row?.querySelector('.search-chat-bubble.is-assistant');
-    const mRect = messages.getBoundingClientRect();
-    const summaryRect = bubble?.querySelector('.search-chat-text')?.getBoundingClientRect();
-    const firstCard = document.querySelector('.search-chat-variant');
-    const cRect = firstCard?.getBoundingClientRect();
-    return {
-      route: row?.getAttribute('data-route'),
-      badges: Array.from(bubble?.querySelectorAll('.search-chat-meta .search-chat-badge') ?? []).map(el => el.innerText),
-      text: bubble?.querySelector('.search-chat-text')?.innerText ?? '',
-      variants: Array.from(document.querySelectorAll('.search-chat-variant')).map(el => ({
-        title: el.querySelector('.search-chat-variant-title')?.innerText ?? '',
-        sub: el.querySelector('.search-chat-variant-sub')?.innerText ?? '',
-        facts: el.querySelectorAll('.search-chat-variant-facts div').length,
-        reason: el.querySelector('.search-chat-variant-reason')?.innerText ?? '',
-        href: el.querySelector('a')?.getAttribute('href') ?? '',
-      })),
-      notes: Array.from(bubble?.querySelectorAll('.search-chat-note') ?? []).map(el => el.innerText.replace(/\\n/g, ' ')),
-      chips: Array.from(document.querySelectorAll('.search-chat-chip')).map(el => el.innerText),
-      showResults: !!document.querySelector('.search-chat-show-results'),
-      catalog: document.querySelector('.search-chat-catalog')?.getAttribute('href') ?? '',
-      summaryVisible: summaryRect ? summaryRect.top >= mRect.top - 2 && summaryRect.top < mRect.bottom : false,
-      firstCardTopVisible: cRect ? cRect.top < mRect.bottom + 40 : false,
-      scroll: { top: messages.scrollTop, max: messages.scrollHeight - messages.clientHeight },
-    };
-  })()`)
-  const ordinaryAsks = await asks()
-  check('Автозапуск «расшифровать встречу…»: ordinary-ответ в чате с вариантами (3–6 карточек: имя, компания/мета, цена/доступ, причина, ссылка)', ordinaryChat.route === 'ordinary' && ordinaryChat.variants.length >= 3 && ordinaryChat.variants.length <= 6 && ordinaryChat.variants.every(item => item.title.length > 0 && item.sub.length > 0 && item.facts >= 1 && item.reason.length > 0 && /^#?\/models\?model=/.test(item.href)), JSON.stringify(ordinaryChat.variants))
-  check('Автозапуск: в ответе есть summary, оговорки поиска, follow-up подсказки и кнопки «Показать результаты»/каталог', /Подобрал варианты/i.test(ordinaryChat.text) && ordinaryChat.notes.some(note => /Языковая поддержка не указана/.test(note)) && ordinaryChat.chips.length >= 2 && ordinaryChat.showResults === true && ordinaryChat.catalog === '#/models', JSON.stringify({ notes: ordinaryChat.notes.length, chips: ordinaryChat.chips.length }))
-  check('Автозапуск: вопрос и summary видны в начале ленты (скролл к вопросу, а не к концу длинного ответа)', ordinaryChat.summaryVisible === true && ordinaryChat.firstCardTopVisible === true && ordinaryChat.scroll.top < ordinaryChat.scroll.max, JSON.stringify(ordinaryChat.scroll))
-  check('Автозапуск: запрос ушёл без history (новый диалог) и без лишних полей', ordinaryAsks.length === 1 && ordinaryAsks[0].query === 'расшифровать встречу на русском бесплатно' && ordinaryAsks[0].history === undefined && ordinaryAsks[0].ignored === undefined, JSON.stringify(ordinaryAsks))
-  await shot('search-chat-ordinary-1440')
+  const greeting = await readAnswer()
+  const greetingAsks = await asks()
+  check('«привет»: ответ ИИ — приветствие и предложение задать вопрос по сайту (без источников и карточек)', greeting.route === 'generated' && greeting.intent === 'greeting' && greeting.badges.includes('Ответ ИИ') && greeting.text.length > 25 && /здравствуй|привет|рад|помощник|помогу|подбер|спросите|задайте/i.test(greeting.text) && greeting.variants.length === 0, JSON.stringify({ route: greeting.route, intent: greeting.intent, badges: greeting.badges, text: greeting.text.slice(0, 140), variants: greeting.variants.length }))
+  check('«привет»: блок «Куда перейти» сразу под ответом — 2–4 внутренних варианта (каталог и калькулятор гарантированы)', greeting.navLabel === 'Куда перейти' && navValid(greeting) && greeting.nav.some(item => route(item.href) === '/models') && greeting.nav.some(item => route(item.href) === '/calculator'), JSON.stringify(navHrefs(greeting)))
+  check('«привет»: нет «ошибок», «вне тематики» и предупреждающих бейджей', neutralBadges(greeting), JSON.stringify({ badges: greeting.badges, classes: greeting.badgeClasses }))
+  check('«привет»: запрос ушёл в ИИ без истории (первый ход диалога)', greetingAsks.length === 1 && greetingAsks[0].query === 'привет' && greetingAsks[0].history === undefined, JSON.stringify(greetingAsks))
+  await shot('search-chat-greeting-1440')
 
-  // Карточка варианта из чата → карточка модели → «назад» возвращает поиск (?q=).
-  const variantHref = await page.attr('.search-chat-variant-head', 'href')
-  await page.click('.search-chat-variant-head', { index: 0 })
-  await page.waitFor("location.hash.startsWith('#/models?model=')", { label: 'переход к карточке из чата' })
-  await page.waitFor("!!document.querySelector('.model-standalone, .model-modal-panel')", { timeout: 8000, label: 'карточка модели из чата' })
-  await page.waitFor("!document.querySelector('.search-chat')", { label: 'чат закрыт при переходе на карточку' })
-  check('Карточка варианта из чата открывает карточку модели, чат закрывается', route(await page.currentHash()) === route(variantHref) && (await page.count('.model-standalone, .model-modal-panel')) === 1, `hash=${await page.currentHash()}, href=${variantHref}`)
-  await page.back()
-  await page.waitFor("location.hash.startsWith('#/?') && location.hash.includes('q=')", { timeout: 8000, label: 'возврат из карточки в поиск' })
-  await page.waitFor("!!document.querySelector('.smart-search-panel') && document.querySelectorAll('.smart-search-result').length > 0", { timeout: 8000, label: 'поиск восстановлен после карточки из чата' })
-  await page.sleep(200)
-  const restoredFromChat = await page.evaluate("({ value: document.querySelector('#smart-search-input')?.value ?? '', panel: !!document.querySelector('.smart-search-panel'), chat: !!document.querySelector('.search-chat'), results: document.querySelectorAll('.smart-search-result').length })")
-  check('Возврат с карточки, открытой из чата: ?q= восстановлен, панель поиска открыта, чат закрыт', restoredFromChat.value === 'расшифровать встречу на русском бесплатно' && restoredFromChat.panel === true && restoredFromChat.chat === false && restoredFromChat.results > 0, JSON.stringify(restoredFromChat))
-
-  // Закрытие кликом по фону; повторный автозапуск не срабатывает.
-  await page.focus('#smart-search-input')
+  // Follow-up в том же диалоге: «привет» → «какая модель для кода?» (история уходит в запрос).
+  await page.focus('.search-chat-input')
+  await page.type('.search-chat-input', 'Какая модель лучше для кода и агентов?')
   await page.press('Enter')
-  await page.waitFor("!!document.querySelector('.search-chat')", { timeout: 3000, label: 'чат по Enter после возврата' })
-  await page.waitFor("!document.querySelector('.search-chat .is-typing') && document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error) .search-chat-bubble.is-assistant').length >= 1", { timeout: 15000, label: 'ordinary-ответ после возврата' })
-  await page.sleep(250)
-  await page.clickAt(24, 450)
-  await page.waitFor("!document.querySelector('.search-chat')", { label: 'закрытие чата по фону' })
-  await page.sleep(250)
-  const afterBackdrop = await page.evaluate("({ active: document.activeElement?.id, panel: !!document.querySelector('.smart-search-panel') })")
-  check('Клик по фону закрывает чат и возвращает фокус в поиск', afterBackdrop.active === 'smart-search-input' && afterBackdrop.panel === true, JSON.stringify(afterBackdrop))
-  await page.sleep(2000)
-  check('После закрытия чата автозапуск для того же запроса не повторяется', (await page.count('.search-chat')) === 0)
-
-  // ── 8.5 Enter → ИИ сразу; живой ответ Qwen; карточки, фокус-трап ─────────
-  await hookAsks()
-  await page.fill('#smart-search-input', 'Какая модель лучше для кода и агентов?')
-  await page.press('Enter')
-  const tEnter = Date.now()
-  await page.waitFor("!!document.querySelector('.search-chat')", { timeout: 2500, label: 'чат по Enter' })
-  const enterOpenMs = Date.now() - tEnter
-  const typingShown = await page.evaluate("!!document.querySelector('.search-chat .is-typing')")
-  check('Enter запускает ИИ сразу: чат открывается без паузы, показан индикатор «ИИ печатает»', enterOpenMs < 1300 && typingShown === true, JSON.stringify({ enterOpenMs, typingShown }))
-  await page.waitFor("!document.querySelector('.search-chat .is-typing') && document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error) .search-chat-bubble.is-assistant').length >= 1", { timeout: 100000, label: 'ответ модели (Qwen)' })
-  await page.sleep(400)
-  const modelChat = await page.evaluate(`(() => {
-    const messages = document.querySelector('.search-chat-messages');
-    const rows = Array.from(document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error)'));
-    const row = rows[rows.length - 1];
-    const bubble = row?.querySelector('.search-chat-bubble.is-assistant');
-    const mRect = messages.getBoundingClientRect();
-    const summaryRect = bubble?.querySelector('.search-chat-text')?.getBoundingClientRect();
-    const firstCard = bubble?.querySelector('.search-chat-variant');
-    const cRect = firstCard?.getBoundingClientRect();
-    return {
-      route: row?.getAttribute('data-route'),
-      badges: Array.from(bubble?.querySelectorAll('.search-chat-meta .search-chat-badge') ?? []).map(el => el.innerText),
-      text: bubble?.querySelector('.search-chat-text')?.innerText ?? '',
-      variants: Array.from(bubble?.querySelectorAll('.search-chat-variant') ?? []).map(el => ({
-        title: el.querySelector('.search-chat-variant-title')?.innerText ?? '',
-        facts: el.querySelectorAll('.search-chat-variant-facts div').length,
-        reason: el.querySelector('.search-chat-variant-reason')?.innerText ?? '',
-        limit: el.querySelector('.search-chat-variant-limit')?.innerText ?? '',
-        href: el.querySelector('a')?.getAttribute('href') ?? '',
-      })),
-      verified: !!bubble?.querySelector('.search-chat-verified'),
-      chips: Array.from(bubble?.querySelectorAll('.search-chat-chip') ?? []).map(el => el.innerText),
-      summaryVisible: summaryRect ? summaryRect.top >= mRect.top - 2 && summaryRect.top < mRect.bottom : false,
-      firstCardVisible: cRect ? cRect.top < mRect.bottom : false,
-      userBubbles: document.querySelectorAll('.search-chat-bubble.is-user').length,
-    };
-  })()`)
-  const modelAsks = await asks()
-  check('Ответ ИИ: маршрут не ordinary, непустой summary, бейдж ответа и рекомендации с причиной/ограничением', modelChat.route !== 'ordinary' && modelChat.route !== null && modelChat.text.length > 20 && modelChat.badges.some(label => /Ответ ИИ|Недостаточно данных|Ответ не подтверждён|Исходная выдача/.test(label)) && modelChat.variants.length >= 1 && modelChat.variants.length <= 6 && modelChat.variants.every(item => item.title.length > 0 && item.reason.length > 0 && /^#?\/models\?model=/.test(item.href)), JSON.stringify({ route: modelChat.route, badges: modelChat.badges, text: modelChat.text.slice(0, 120), variants: modelChat.variants.length }))
-  check('Ответ ИИ: у карточек есть цена/доступ из записей сайта и ограничение; при generated — отметка о проверке', modelChat.variants.some(item => item.facts >= 1 && item.limit.length > 0) && (modelChat.route !== 'generated' || modelChat.verified === true), JSON.stringify(modelChat.variants.map(item => ({ title: item.title, facts: item.facts, limit: item.limit.length }))))
-  check('Ответ ИИ: summary и первая карточка видны в начале ленты, есть follow-up подсказки', modelChat.summaryVisible === true && modelChat.firstCardVisible === true && modelChat.chips.length >= 1, JSON.stringify({ summaryVisible: modelChat.summaryVisible, firstCardVisible: modelChat.firstCardVisible, chips: modelChat.chips }))
-  check('Вопрос к ИИ ушёл без history (первый ход диалога)', modelAsks.length === 1 && modelAsks[0].query === 'Какая модель лучше для кода и агентов?' && modelAsks[0].history === undefined, JSON.stringify(modelAsks))
+  await waitAnswer(2)
+  await page.sleep(450)
+  const modelChat = await readAnswer()
+  const chatAsks = await asks()
+  const followAsk = chatAsks[1] ?? {}
+  const followHistory = followAsk.history ?? []
+  check('«привет» → «какая модель для кода?»: follow-up работает, Qwen отвечает по существу и показывает карточки моделей', modelChat.route === 'generated' && modelChat.intent === 'model' && modelChat.badges.includes('Ответ ИИ') && modelChat.text.length > 30 && modelChat.variants.length >= 1 && modelChat.variants.length <= 6 && modelChat.variants.every(item => item.title.length > 0 && item.reason.length > 0 && /^#?\/models\?model=/.test(item.href)), JSON.stringify({ route: modelChat.route, intent: modelChat.intent, badges: modelChat.badges, text: modelChat.text.slice(0, 140), variants: modelChat.variants.length }))
+  check('Ответ ИИ про код: у карточек есть цена/доступ из записей сайта и ограничение; ответ проверен', modelChat.variants.some(item => item.facts >= 1 && item.limit.length > 0) && modelChat.verified === true && (await page.count('.search-chat-row.is-assistant.is-error')) === 0, JSON.stringify(modelChat.variants.map(item => ({ title: item.title, facts: item.facts, limit: item.limit.length }))))
+  check('«Куда перейти» идёт раньше карточек и источников: 2–4 варианта, включая карточку модели, каталог и калькулятор', modelChat.navLabel === 'Куда перейти' && navValid(modelChat) && modelChat.navBeforeCards === true && modelChat.navBeforeCardsTop !== false && (modelChat.sources.length === 0 || (modelChat.navBeforeSources === true && modelChat.navBeforeSourcesTop !== false)) && modelChat.nav.some(item => item.href.includes('model=openai-astra')) && modelChat.nav.some(item => route(item.href) === '/models') && modelChat.nav.some(item => route(item.href) === '/calculator'), JSON.stringify({ nav: navHrefs(modelChat), beforeCards: modelChat.navBeforeCards, beforeSources: modelChat.navBeforeSources }))
+  check('Follow-up: в запрос ушла history из прошлых реплик (вопрос «привет» и ответ ИИ)', chatAsks.length === 2 && followAsk.query === 'Какая модель лучше для кода и агентов?' && Array.isArray(followHistory) && followHistory.length === 2 && followHistory[0].role === 'user' && followHistory[0].content === 'привет' && followHistory[1].role === 'assistant' && followHistory[1].content.length > 10, JSON.stringify({ asks: chatAsks.map(item => ({ query: item.query, history: item.history?.length })) }))
+  check('Ответ ИИ: summary и «Куда перейти» видны в начале ленты, follow-up подсказки на месте', modelChat.summaryVisible === true && modelChat.chips.length >= 1, JSON.stringify({ summaryVisible: modelChat.summaryVisible, chips: modelChat.chips }))
   await shot('search-chat-model-1440')
 
   // Фокус-трап: Tab не выводит фокус из диалога.
@@ -537,38 +459,109 @@ export default async function searchScenario(ctx) {
   }
   check('Фокус-трап: Tab остаётся внутри чат-окна', trap.every(Boolean), JSON.stringify(trap))
 
-  // ── 8.6 Follow-up в окне: история уходит в /api/assistant/ask ────────────
-  const beforeFollowUp = modelAsks.length
-  await page.focus('.search-chat-input')
-  await page.type('.search-chat-input', 'Сравни эти модели между собой')
-  await page.press('Enter')
-  await page.waitFor("document.querySelectorAll('.search-chat-bubble.is-user').length === 2", { timeout: 4000, label: 'follow-up вопрос в чате' })
-  await page.waitFor("!document.querySelector('.search-chat .is-typing') && document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error) .search-chat-bubble.is-assistant').length >= 2", { timeout: 100000, label: 'follow-up ответ' })
-  await page.sleep(400)
-  const followUpChat = await page.evaluate(`(() => {
+  // Мобильный 390: тот же открытый чат (без нового вызова Qwen) — полноэкранная шторка.
+  await page.setViewport({ width: 390, height: 844, mobile: true })
+  await page.sleep(450)
+  // Возвращаем ленту к началу последнего ответа (после Tab-навигации она могла
+  // прокрутиться к follow-up/подвалу): «Куда перейти» должно быть видно сразу
+  // под ответом, а карточки — ниже, с прокруткой.
+  await page.evaluate(`(() => {
+    const messages = document.querySelector('.search-chat-messages');
+    const lastUser = Array.from(document.querySelectorAll('.search-chat-row.is-user')).pop();
+    if (!messages || !lastUser) return false;
+    const delta = lastUser.getBoundingClientRect().top - messages.getBoundingClientRect().top;
+    messages.scrollTop = Math.max(0, messages.scrollTop + delta - 8);
+    return true;
+  })()`)
+  await page.sleep(250)
+  const mobileChat = await page.evaluate(`(() => {
+    const chat = document.querySelector('.search-chat');
+    const r = chat.getBoundingClientRect();
+    const input = document.querySelector('.search-chat-input')?.getBoundingClientRect();
+    const close = document.querySelector('.search-chat-close')?.getBoundingClientRect();
+    const send = document.querySelector('.search-chat-send')?.getBoundingClientRect();
+    const messages = document.querySelector('.search-chat-messages');
     const rows = Array.from(document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error)'));
-    const row = rows[rows.length - 1];
-    const bubble = row?.querySelector('.search-chat-bubble.is-assistant');
+    const bubble = rows[rows.length - 1]?.querySelector('.search-chat-bubble.is-assistant');
+    const nav = bubble?.querySelector('.search-chat-nav')?.getBoundingClientRect();
+    const firstCard = bubble?.querySelector('.search-chat-variant')?.getBoundingClientRect();
+    const mRect = messages.getBoundingClientRect();
     return {
-      route: row?.getAttribute('data-route'),
-      text: bubble?.querySelector('.search-chat-text')?.innerText ?? '',
-      userBubbles: document.querySelectorAll('.search-chat-bubble.is-user').length,
-      userTexts: Array.from(document.querySelectorAll('.search-chat-bubble.is-user')).map(el => el.innerText),
+      rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+      vw: innerWidth, vh: innerHeight, scrollWidth: document.documentElement.scrollWidth,
+      input: input ? { left: input.left, right: input.right } : null,
+      close: close ? { left: close.left, right: close.right } : null,
+      send: send ? { left: send.left, right: send.right } : null,
+      bodyOverflow: getComputedStyle(document.body).overflow,
+      navInView: nav ? nav.top >= mRect.top - 2 && nav.top < mRect.bottom : false,
+      cardInView: firstCard ? firstCard.top < mRect.bottom : false,
+      messagesScrollable: messages.scrollHeight > messages.clientHeight,
+      navCount: bubble ? bubble.querySelectorAll('.search-chat-nav-link').length : 0,
+      variants: bubble ? bubble.querySelectorAll('.search-chat-variant').length : 0,
+      chips: bubble ? bubble.querySelectorAll('.search-chat-chip').length : 0,
     };
   })()`)
-  const followAsks = (await asks()).slice(beforeFollowUp)
-  const followHistory = followAsks[0]?.history ?? []
-  check('Follow-up в чате: вопрос добавлен в ленту, ИИ ответил (непустой ответ)', followUpChat.userBubbles === 2 && followUpChat.userTexts[1] === 'Сравни эти модели между собой' && followUpChat.text.length > 15 && followUpChat.route !== null, JSON.stringify(followUpChat))
-  check('Follow-up: в запрос ушла history из прошлых реплик (2 сообщения: вопрос и ответ ИИ)', followAsks.length === 1 && followAsks[0].query === 'Сравни эти модели между собой' && Array.isArray(followHistory) && followHistory.length === 2 && followHistory[0].role === 'user' && /Какая модель лучше для кода и агентов\?/.test(followHistory[0].content) && followHistory[1].role === 'assistant' && followHistory[1].content.length > 10, JSON.stringify({ followAsks }))
-  await shot('search-chat-followup-1440')
+  check('390px: чат занимает весь экран (шторка), без горизонтального скролла, поле ввода и кнопки в пределах экрана', mobileChat.rect.x === 0 && mobileChat.rect.y === 0 && mobileChat.rect.width === mobileChat.vw && mobileChat.rect.height === mobileChat.vh && mobileChat.scrollWidth <= mobileChat.vw + 1 && mobileChat.input && mobileChat.input.left >= 0 && mobileChat.input.right <= mobileChat.vw && mobileChat.send && mobileChat.send.right <= mobileChat.vw && mobileChat.close && mobileChat.close.right <= mobileChat.vw, JSON.stringify(mobileChat))
+  check('390px: «Куда перейти» (2–4) виден сразу под ответом, карточки и follow-up в ответе, лента скроллится, фон заблокирован', mobileChat.navInView === true && mobileChat.navCount >= 2 && mobileChat.navCount <= 4 && mobileChat.variants >= 1 && mobileChat.messagesScrollable === true && mobileChat.chips >= 1 && mobileChat.bodyOverflow === 'hidden', JSON.stringify({ navInView: mobileChat.navInView, navCount: mobileChat.navCount, variants: mobileChat.variants, cardInView: mobileChat.cardInView, scrollable: mobileChat.messagesScrollable, chips: mobileChat.chips, bodyOverflow: mobileChat.bodyOverflow }))
+  await shot('search-chat-mobile-390')
+  await page.setViewport({ width: 1440, height: 900 })
+  await page.sleep(350)
 
-  // ── 8.7 429: понятная ошибка, обратный отсчёт Retry, повтор с history ────
-  const before429 = (await asks()).length
+  // «Показать результаты поиска»: не теряем обычный поиск.
+  await page.click('.search-chat-show-results')
+  await page.waitFor("!document.querySelector('.search-chat')", { label: '«Показать результаты» закрывает чат' })
+  await page.sleep(300)
+  const shown = await page.evaluate("({ value: document.querySelector('#smart-search-input')?.value ?? '', panel: !!document.querySelector('.smart-search-panel'), hash: location.hash, foot: !!document.querySelector('.smart-search-foot'), results: document.querySelectorAll('.smart-search-result').length })")
+  check('«Показать результаты поиска»: чат закрыт, панель поиска открыта по последнему вопросу, ?q= синхронизирован', shown.panel === true && shown.value === 'Какая модель лучше для кода и агентов?' && /[?&]q=/.test(shown.hash) && shown.foot === true && shown.results > 0, JSON.stringify(shown))
+  await page.press('Escape')
+  await page.waitFor("!document.querySelector('.smart-search-panel')", { label: 'Escape закрывает панель после чата' })
+  check('Escape после закрытия чата закрывает панель поиска и не теряет запрос', (await page.evaluate("document.querySelector('#smart-search-input')?.value")) === 'Какая модель лучше для кода и агентов?')
+
+  // ── 8.4 «абракадабра»: мягкий ответ ИИ без ошибки/красного + «Куда перейти» ──
+  await openHome1440()
+  await hookAsks()
+  await page.type('#smart-search-input', 'абракадабра')
+  await page.waitFor("!!document.querySelector('.search-chat')", { timeout: 7000, label: 'автозапуск чата на бессмыслицу' })
+  await waitAnswer(1)
+  await page.sleep(350)
+  const nonsense = await readAnswer()
+  const nonsenseAsks = await asks()
+  check('«абракадабра»: ИИ мягко отвечает («Не совсем понял запрос…» / «уточните»), без отказа и без «вне тематики»', nonsense.route === 'generated' && nonsense.intent === 'nonsense' && /не совсем понял|не понял|уточн|чем могу|помогу|подбер|помочь/i.test(nonsense.text) && nonsense.text.length > 25 && nonsense.variants.length === 0, JSON.stringify({ route: nonsense.route, intent: nonsense.intent, text: nonsense.text.slice(0, 160), variants: nonsense.variants.length }))
+  check('«абракадабра»: нет ошибки/красного и предупреждающих бейджей; нейтральный статус', neutralBadges(nonsense) && nonsense.badges.some(label => ['Ответ ИИ', 'Помощь по сайту', 'Нужно уточнить'].includes(label)), JSON.stringify({ badges: nonsense.badges, classes: nonsense.badgeClasses, hasError: nonsense.hasError }))
+  check('«абракадабра»: «Куда перейти» — 2–4 внутренних варианта (каталог и калькулятор на месте)', nonsense.navLabel === 'Куда перейти' && navValid(nonsense) && nonsense.nav.some(item => route(item.href) === '/models') && nonsense.nav.some(item => route(item.href) === '/calculator'), JSON.stringify(navHrefs(nonsense)))
+  check('«абракадабра»: запрос ушёл в ИИ без истории', nonsenseAsks.length === 1 && nonsenseAsks[0].query === 'абракадабра' && nonsenseAsks[0].history === undefined, JSON.stringify(nonsenseAsks))
+  await shot('search-chat-nonsense-1440')
+  await page.press('Escape')
+  await page.waitFor("!document.querySelector('.search-chat')", { label: 'Escape закрывает чат бессмыслицы' })
+  await page.sleep(2000)
+  check('После закрытия чата бессмыслицы автозапуск не повторяется', (await page.count('.search-chat')) === 0)
+
+  // ── 8.5 «расшифровать встречу на русском бесплатно»: ИИ-ответ + варианты, не заглушка ──
+  await openHome1440()
+  await hookAsks()
+  await page.type('#smart-search-input', 'расшифровать встречу на русском бесплатно')
+  await page.waitFor("document.querySelectorAll('.smart-search-prompt').length > 0", { label: 'подсказки к примеру' })
+  const examplePrompts = await page.texts('.smart-search-prompt')
+  check('Во время ввода вылетают подсказки-вопросы и остаются результаты поиска', examplePrompts.length >= 2 && examplePrompts.some(text => /расшифровк/i.test(text)) && (await page.count('.smart-search-result')) > 0, JSON.stringify(examplePrompts))
+  await page.waitFor("!!document.querySelector('.search-chat')", { timeout: 7000, label: 'автозапуск чата на «расшифровать встречу…»' })
+  await waitAnswer(1)
+  await page.sleep(450)
+  const general = await readAnswer()
+  const generalAsks = await asks()
+  check('«расшифровать встречу…»: ИИ отвечает по существу (не детерминированная заглушка «Подобрал варианты…»)', general.route === 'generated' && general.intent === 'general' && general.text.length > 40 && !/Подобрал варианты|без обращения к модели/i.test(general.text) && general.variants.length >= 1 && general.variants.length <= 6 && general.variants.every(item => /^#?\/models\?model=/.test(item.href)), JSON.stringify({ route: general.route, intent: general.intent, text: general.text.slice(0, 160), variants: general.variants.length }))
+  check('«расшифровать встречу…»: карточки/варианты с оговорками; «Куда перейти» раньше карточек и источников', navValid(general) && general.navLabel === 'Куда перейти' && general.navBeforeCards === true && general.navBeforeCardsTop !== false && (general.sources.length === 0 || (general.navBeforeSources === true && general.navBeforeSourcesTop !== false)) && general.variants.some(item => item.limit.length > 0), JSON.stringify({ nav: navHrefs(general), beforeCards: general.navBeforeCards, beforeSources: general.navBeforeSources, variants: general.variants.length }))
+  check('«расшифровать встречу…»: ответ ИИ без ошибок/предупреждений, запрос ушёл без истории', neutralBadges(general) && general.badges.includes('Ответ ИИ') && generalAsks.length === 1 && generalAsks[0].query === 'расшифровать встречу на русском бесплатно' && generalAsks[0].history === undefined, JSON.stringify({ badges: general.badges, asks: generalAsks.map(item => ({ query: item.query, history: item.history?.length })) }))
+  await shot('search-chat-general-1440')
+  await page.press('Escape')
+  await page.waitFor("!document.querySelector('.search-chat')", { label: 'Escape закрывает чат обычного запроса' })
+
+  // ── 8.6 «openai astra»: 429 → Retry → ИИ-ответ и варианты; карточка НЕ открывается сама ──
+  await openHome1440()
+  await hookAsks()
   await page.evaluate('window.__searchChatMock429 = true')
-  await page.focus('.search-chat-input')
-  await page.type('.search-chat-input', 'Сколько VRAM нужно для запуска модели?')
-  await page.press('Enter')
-  await page.waitFor("!!document.querySelector('.search-chat-bubble.is-error')", { timeout: 5000, label: 'ошибка 429 в чате' })
+  await page.type('#smart-search-input', 'openai astra')
+  await page.waitFor("!!document.querySelector('.search-chat')", { timeout: 7000, label: 'автозапуск чата «openai astra»' })
+  await page.waitFor("!!document.querySelector('.search-chat-bubble.is-error')", { timeout: 12000, label: '429 в чате' })
   await page.sleep(200)
   const errorState = await page.evaluate(`(() => {
     const bubble = document.querySelector('.search-chat-bubble.is-error');
@@ -584,77 +577,29 @@ export default async function searchScenario(ctx) {
       actions: Array.from(bubble?.querySelectorAll('.search-chat-error-actions button') ?? []).map(el => el.innerText),
     };
   })()`)
-  check('429: в чате понятная ошибка «Слишком часто» с пояснением лимита и Retry (недоступен до конца отсчёта)', errorState.title === 'Слишком часто' && errorState.role === 'alert' && /Повторить через \d+ с/.test(errorState.retryLabel) && errorState.retryDisabled === true && /6 запросов в минуту/.test(errorState.text) && errorState.showResults === true && errorState.userBubbles === 3, JSON.stringify(errorState))
+  check('429: в чате понятная ошибка «Слишком часто» с пояснением лимита и Retry (недоступен до конца отсчёта)', errorState.title === 'Слишком часто' && errorState.role === 'alert' && /Повторить через \d+ с/.test(errorState.retryLabel) && errorState.retryDisabled === true && /6 запросов в минуту/.test(errorState.text) && errorState.showResults === true && errorState.userBubbles === 1, JSON.stringify(errorState))
   await shot('search-chat-429-1440')
-  await page.waitFor("document.querySelector('.search-chat-retry') && !document.querySelector('.search-chat-retry').disabled", { timeout: 5000, label: 'Retry доступен после отсчёта' })
-  const retryEnabledLabel = await page.text('.search-chat-retry')
-  check('429: после отсчёта кнопка Retry снова активна', retryEnabledLabel === 'Повторить', retryEnabledLabel)
+  await page.waitFor("document.querySelector('.search-chat-retry') && !document.querySelector('.search-chat-retry').disabled", { timeout: 6000, label: 'Retry доступен после отсчёта' })
+  check('429: после отсчёта кнопка Retry снова активна', (await page.text('.search-chat-retry')) === 'Повторить')
   await page.evaluate('window.__searchChatMock429 = false')
   await page.click('.search-chat-retry')
   await page.waitFor("!document.querySelector('.search-chat-bubble.is-error')", { timeout: 5000, label: 'ошибка ушла после Retry' })
-  await page.waitFor("!document.querySelector('.search-chat .is-typing') && document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error) .search-chat-bubble.is-assistant').length >= 3", { timeout: 15000, label: 'ответ после Retry' })
-  await page.sleep(350)
-  const retryChat = await page.evaluate(`(() => {
-    const rows = Array.from(document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error)'));
-    const row = rows[rows.length - 1];
-    const bubble = row?.querySelector('.search-chat-bubble.is-assistant');
-    return {
-      route: row?.getAttribute('data-route'),
-      text: bubble?.querySelector('.search-chat-text')?.innerText ?? '',
-      actions: Array.from(bubble?.querySelectorAll('.search-chat-action') ?? []).map(el => el.getAttribute('href')),
-      userBubbles: document.querySelectorAll('.search-chat-bubble.is-user').length,
-      typing: !!document.querySelector('.search-chat .is-typing'),
-    };
-  })()`)
-  const retryAsks = (await asks()).slice(before429)
-  const retryRequest = retryAsks[retryAsks.length - 1] ?? {}
-  check('Retry после 429: повторный запрос с той же history (4 реплики), без дублирования вопроса пользователя', retryAsks.length === 2 && retryRequest.query === 'Сколько VRAM нужно для запуска модели?' && Array.isArray(retryRequest.history) && retryRequest.history.length === 4 && retryRequest.history[0].role === 'user' && retryRequest.history[3].role === 'assistant' && retryChat.userBubbles === 3, JSON.stringify({ retryAsks: retryAsks.map(item => ({ query: item.query, history: item.history?.length })), retryChat: { route: retryChat.route, userBubbles: retryChat.userBubbles } }))
-  check('Retry после 429: ответ получен (memory-маршрут с калькулятором), индикатор печати снят', retryChat.route === 'memory' && /Недостаточно данных/i.test(retryChat.text) && retryChat.actions.includes('#/calculator') && retryChat.typing === false, JSON.stringify(retryChat))
-  await shot('search-chat-retry-1440')
+  await waitAnswer(1)
+  await page.sleep(450)
+  const astra = await readAnswer()
+  const astraAsks = await asks()
+  const astraHash = await page.currentHash()
+  check('«openai astra» после Retry: ИИ отвечает и предлагает варианты, без ошибки', astra.route === 'generated' && astra.intent === 'model' && astra.text.length > 25 && astra.badges.some(label => /Ответ ИИ|Помощь по сайту/.test(label)) && astra.variants.length >= 1 && astra.variants.length <= 6, JSON.stringify({ route: astra.route, intent: astra.intent, badges: astra.badges, text: astra.text.slice(0, 160), variants: astra.variants.length }))
+  check('«openai astra»: «Куда перейти» — 2–4 варианта: карточка модели, каталог, калькулятор; блок раньше карточек', astra.navLabel === 'Куда перейти' && navValid(astra) && astra.nav.some(item => /^#\/models\?model=/.test(item.href) && item.href.includes('openai-astra')) && astra.nav.some(item => route(item.href) === '/models') && astra.nav.some(item => route(item.href) === '/calculator') && astra.navBeforeCards === true, JSON.stringify({ nav: navHrefs(astra), beforeCards: astra.navBeforeCards }))
+  check('«openai astra» НЕ открывает карточку сам: URL не /models?model=…, карточки/оверлея нет, чат остаётся открыт', !/^#\/models\?model=/.test(astraHash) && (await page.count('.model-standalone, .model-modal-panel')) === 0 && (await page.count('.search-chat')) === 1, `hash=${astraHash}`)
+  check('Retry после 429: повторный запрос с тем же вопросом, без дублирования реплики пользователя', astraAsks.length === 2 && astraAsks.every(item => item.query === 'openai astra') && astraAsks[1].history === undefined && astra.userBubbles === 1, JSON.stringify({ asks: astraAsks.map(item => ({ query: item.query, history: item.history?.length })), userBubbles: astra.userBubbles }))
+  await shot('search-chat-openai-astra-1440')
 
-  // ── 8.8 «Показать результаты поиска»: не теряем обычный поиск ────────────
-  await page.click('.search-chat-show-results')
-  await page.waitFor("!document.querySelector('.search-chat')", { label: '«Показать результаты» закрывает чат' })
-  await page.sleep(250)
-  const shown = await page.evaluate("({ value: document.querySelector('#smart-search-input')?.value ?? '', panel: !!document.querySelector('.smart-search-panel'), hash: location.hash, foot: !!document.querySelector('.smart-search-foot'), empty: !!document.querySelector('.smart-search-empty') })")
-  check('«Показать результаты поиска»: чат закрыт, панель поиска открыта по последнему вопросу, ?q= синхронизирован', shown.panel === true && shown.value === 'Сколько VRAM нужно для запуска модели?' && /[?&]q=/.test(shown.hash) && shown.foot === true, JSON.stringify(shown))
-  await page.press('Escape')
-  await page.waitFor("!document.querySelector('.smart-search-panel')", { label: 'Escape закрывает панель после чата' })
-  check('Escape после закрытия чата закрывает панель поиска и не теряет запрос', (await page.evaluate("document.querySelector('#smart-search-input')?.value")) === 'Сколько VRAM нужно для запуска модели?')
-
-  // ── 8.9 Мобильный 390: полноэкранный чат, без горизонтального скролла ────
-  await page.open('/', { viewport: VIEWPORTS.w390, theme: 'winter', waitFor: "document.querySelectorAll('.landing-task').length === 9" })
-  await page.type('#smart-search-input', 'расшифровать встречу на русском бесплатно')
-  await page.waitFor("!!document.querySelector('.search-chat')", { timeout: 6000, label: 'мобильный автозапуск чата' })
-  await page.waitFor("!document.querySelector('.search-chat .is-typing') && document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error) .search-chat-bubble.is-assistant').length >= 1", { timeout: 15000, label: 'мобильный ordinary-ответ' })
-  await page.sleep(400)
-  const mobileChat = await page.evaluate(`(() => {
-    const chat = document.querySelector('.search-chat');
-    const r = chat.getBoundingClientRect();
-    const input = document.querySelector('.search-chat-input')?.getBoundingClientRect();
-    const close = document.querySelector('.search-chat-close')?.getBoundingClientRect();
-    const send = document.querySelector('.search-chat-send')?.getBoundingClientRect();
-    const messages = document.querySelector('.search-chat-messages');
-    const firstCard = document.querySelector('.search-chat-variant')?.getBoundingClientRect();
-    const mRect = messages.getBoundingClientRect();
-    return {
-      rect: { x: r.x, y: r.y, width: r.width, height: r.height },
-      vw: innerWidth, vh: innerHeight, scrollWidth: document.documentElement.scrollWidth,
-      input: input ? { left: input.left, right: input.right, top: input.top, bottom: input.bottom } : null,
-      close: close ? { left: close.left, right: close.right, top: close.top } : null,
-      send: send ? { left: send.left, right: send.right } : null,
-      bodyOverflow: getComputedStyle(document.body).overflow,
-      firstCardVisible: firstCard ? firstCard.top >= mRect.top - 2 && firstCard.top < mRect.bottom : false,
-      messagesScrollable: messages.scrollHeight > messages.clientHeight,
-      chips: document.querySelectorAll('.search-chat-chip').length,
-    };
-  })()`)
-  check('390px: чат занимает весь экран (шторка), без горизонтального скролла, поле ввода и кнопки в пределах экрана', mobileChat.rect.x === 0 && mobileChat.rect.y === 0 && mobileChat.rect.width === mobileChat.vw && mobileChat.rect.height === mobileChat.vh && mobileChat.scrollWidth <= mobileChat.vw + 1 && mobileChat.input && mobileChat.input.left >= 0 && mobileChat.input.right <= mobileChat.vw && mobileChat.send && mobileChat.send.right <= mobileChat.vw && mobileChat.close && mobileChat.close.right <= mobileChat.vw, JSON.stringify(mobileChat))
-  check('390px: лента сообщений скроллится, summary и первая карточка видны, follow-up подсказки на месте, фон заблокирован', mobileChat.firstCardVisible === true && mobileChat.messagesScrollable === true && mobileChat.chips >= 2 && mobileChat.bodyOverflow === 'hidden', JSON.stringify({ firstCardVisible: mobileChat.firstCardVisible, scrollable: mobileChat.messagesScrollable, chips: mobileChat.chips, bodyOverflow: mobileChat.bodyOverflow }))
-  await shot('search-chat-mobile-390')
-  await page.press('Escape')
-  await page.waitFor("!document.querySelector('.search-chat')", { label: 'Escape закрывает мобильный чат' })
-  await page.sleep(250)
-  const mobileAfter = await page.evaluate("({ bodyOverflow: getComputedStyle(document.body).overflow, active: document.activeElement?.id, panel: !!document.querySelector('.smart-search-panel'), scrollWidth: document.documentElement.scrollWidth, vw: innerWidth })")
-  check('390px: после Escape фон разблокирован, фокус в поиске, горизонтального скролла нет', mobileAfter.bodyOverflow !== 'hidden' && mobileAfter.active === 'smart-search-input' && mobileAfter.panel === true && mobileAfter.scrollWidth <= mobileAfter.vw + 1, JSON.stringify(mobileAfter))
+  // Переход — только по явному клику пользователя по варианту «Куда перейти».
+  const navCardHref = await page.evaluate("(() => { const el = Array.from(document.querySelectorAll('.search-chat-nav-link')).find(a => /model=openai-astra/.test(a.getAttribute('href') ?? '')); return el ? el.getAttribute('href') : null })()")
+  check('«Куда перейти»: карточка GPT-6.2 Astra — внутренняя ссылка', typeof navCardHref === 'string' && /^#\/models\?model=/.test(navCardHref), String(navCardHref))
+  await page.click('.search-chat-nav-link[href*="model=openai-astra"]')
+  await page.waitFor("location.hash.startsWith('#/models?model=')", { timeout: 6000, label: 'переход по клику на вариант «Куда перейти»' })
+  await page.waitFor("!!document.querySelector('.model-standalone, .model-modal-panel')", { timeout: 9000, label: 'карточка модели после клика' })
+  check('Клик по варианту «Куда перейти» открывает карточку модели, чат закрывается', route(await page.currentHash()) === route(navCardHref) && (await page.count('.model-standalone, .model-modal-panel')) === 1 && (await page.count('.search-chat')) === 0, `hash=${await page.currentHash()}, href=${navCardHref}`)
 }

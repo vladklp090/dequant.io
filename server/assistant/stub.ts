@@ -1,4 +1,4 @@
-import { hasDomainSignal, isMemoryQuestion } from '../../src/lib/assistantTypes.ts'
+import { isMemoryQuestion } from '../../src/lib/assistantTypes.ts'
 import type { PromptFragment } from './prompt.ts'
 import type { AssistantProvider, ProviderRequest, ProviderResult } from './provider.ts'
 import { effectiveFilters, relevantSearchNote, wantsComparison, wantsModelPicks } from './retrieval.ts'
@@ -7,9 +7,14 @@ import { matchesAny, namedQueryTokens, queryTerms, stemmedTokens } from './text.
 /**
  * Тестовый (stub) провайдер: детерминированный «ответ модели» без сети и без
  * весов. Собирает JSON по той же схеме, что и настоящая модель, только из
- * переданных фрагментов; дальше он проходит ту же строгую проверку, что и
- * ответ реального провайдера. Используется в тестах и локальном e2e, в
- * production запрещён (config.assistant.stubAllowed).
+ * переданных фрагментов и справочника «Куда перейти»; дальше он проходит ту же
+ * строгую проверку, что и ответ реального провайдера. Используется в тестах и
+ * локальном e2e, в production запрещён (config.assistant.stubAllowed).
+ *
+ * Stub умеет все сценарии нового контракта: приветствие/small talk, непонятный
+ * запрос, посторонний запрос, память/VRAM, конфликт данных, подбор/сравнение,
+ * термин, материалы и пустую выдачу. Во всех случаях он выбирает navigationIds
+ * только из переданного справочника.
  */
 
 function limitWords(text: string, max: number): string {
@@ -59,38 +64,147 @@ interface StubAnswer {
   recommendations: { sourceId: string; reason: string; limitation: string }[]
   sourceIds: string[]
   clarification: string | null
+  navigationIds: string[]
 }
 
-function outOfScope(): StubAnswer {
+const NAV_GREETING = ['nav:catalog', 'nav:calculator', 'nav:knowledge', 'nav:news']
+const NAV_MEMORY = ['nav:calculator', 'nav:local', 'nav:articles', 'nav:catalog']
+const NAV_GENERAL = ['nav:catalog', 'nav:calculator', 'nav:knowledge', 'nav:news']
+const NAV_GLOSSARY = ['nav:glossary', 'nav:knowledge', 'nav:catalog', 'nav:calculator']
+
+/** Выбирает только существующие в справочнике ID; всегда 2–4 пункта при наличии. */
+function pickNav(request: ProviderRequest, preferred: string[]): string[] {
+  const available = new Set(request.navigation.map(item => item.id))
+  const chosen: string[] = []
+  const add = (id: string) => {
+    if (chosen.length >= 4 || chosen.includes(id) || !available.has(id)) return
+    chosen.push(id)
+  }
+  for (const id of preferred) add(id)
+  for (const item of request.navigation) {
+    if (chosen.length >= 2) break
+    add(item.id)
+  }
+  return chosen
+}
+
+function navIds(request: ProviderRequest, preferred: string[]): string[] {
+  return pickNav(request, preferred)
+}
+
+function cardNavId(fragment: PromptFragment | undefined): string | null {
+  return fragment ? `go:${fragment.id}` : null
+}
+
+function greet(request: ProviderRequest): StubAnswer {
+  const navigationIds = navIds(request, NAV_GREETING)
   return {
-    status: 'out_of_scope',
-    summary: 'Я помогаю только с выбором, сравнением и локальным запуском ИИ на dequantLabs. Спросите о моделях, задачах или запуске — например, о подборе модели для кода.',
+    status: 'ok',
+    summary: 'Здравствуйте! Я помощник dequantLabs: помогу подобрать модель под задачу, сравнить варианты, рассчитать память и запустить ИИ локально. Спросите, что вам нужно, — например, «какая модель лучше для кода?».',
     recommendations: [],
     sourceIds: [],
     clarification: null,
+    navigationIds,
+  }
+}
+
+function smallTalk(request: ProviderRequest, question: string): StubAnswer {
+  const navigationIds = navIds(request, NAV_GREETING)
+  let summary: string
+  if (/(спасибо|благодар|thanks|thx|пасиб)/i.test(question)) {
+    summary = 'Пожалуйста! Рад помочь. Если хотите, подберу модель под задачу, сравню варианты или подскажу, как рассчитать память и запустить ИИ локально.'
+  } else if (/(пока|до свидания|до встречи|прощай)/i.test(question)) {
+    summary = 'До встречи! Если понадобится помощь с выбором модели, сравнением или локальным запуском — я на связи.'
+  } else if (/(как дела|как настроение|как ты|как вы)/i.test(question)) {
+    summary = 'Спасибо, всё хорошо! Готов помочь: подберу модель под задачу, сравню варианты, подскажу, как рассчитать память и запустить ИИ локально.'
+  } else if (/(кто ты|ты кто|что ты умеешь|что умеешь|чем .*помочь|чем помочь|помоги)/i.test(question)) {
+    summary = 'Я помощник dequantLabs: помогаю выбрать модель, сравнить варианты, рассчитать память и запустить ИИ локально. Спросите о задаче — подберу варианты.'
+  } else {
+    summary = 'Я помощник dequantLabs: помогаю выбрать модель, сравнить варианты, рассчитать память и запустить ИИ локально. Напишите, что хотите сделать, или выберите раздел ниже.'
+  }
+  return {
+    status: 'ok',
+    summary: limitWords(summary, 100),
+    recommendations: [],
+    sourceIds: [],
+    clarification: null,
+    navigationIds,
+  }
+}
+
+function nonsense(request: ProviderRequest): StubAnswer {
+  return {
+    status: 'clarification',
+    summary: 'Не совсем понял запрос. Вот чем могу помочь: подберу модель под задачу, сравню варианты, подскажу, как рассчитать память и запустить ИИ локально. Напишите, что хотите сделать, или выберите раздел ниже.',
+    recommendations: [],
+    sourceIds: [],
+    clarification: 'Что вы хотите сделать: подобрать модель, сравнить варианты, рассчитать память или запустить ИИ локально?',
+    navigationIds: navIds(request, NAV_GREETING),
+  }
+}
+
+function offTopic(request: ProviderRequest): StubAnswer {
+  return {
+    status: 'out_of_scope',
+    summary: 'Я помощник dequantLabs: помогаю выбрать модель, сравнить варианты, рассчитать память и запустить ИИ локально. Спросите о задаче или выберите раздел ниже — подскажу, с чего начать.',
+    recommendations: [],
+    sourceIds: [],
+    clarification: null,
+    navigationIds: navIds(request, NAV_GREETING),
+  }
+}
+
+function memory(request: ProviderRequest, fragments: PromptFragment[]): StubAnswer {
+  const docFragments = fragments.filter(fragment => fragment.kind === 'article' || fragment.kind === 'term' || fragment.kind === 'tool')
+  const sourceIds = (docFragments.length ? docFragments : fragments).slice(0, 5).map(fragment => fragment.id)
+  return {
+    status: 'clarification',
+    summary: 'Точный расчёт памяти и запуска выполняет локальный калькулятор: он учитывает модель, квантование, контекст и оборудование. По одному объёму памяти совместимость не обещаю — уточните параметры.',
+    recommendations: [],
+    sourceIds,
+    clarification: 'Укажите точный вариант модели, квантование, контекст и оборудование — без них расчёт памяти невозможен.',
+    navigationIds: navIds(request, NAV_MEMORY),
+  }
+}
+
+function conflict(request: ProviderRequest): StubAnswer | null {
+  const conflict = request.conflict
+  if (!conflict || conflict.values.length < 2) return null
+  const values = conflict.values.slice(0, 2)
+  const quote = values.map(value => `«${limitWords(value.value, 12)}»`).join(' и ')
+  const sourceIds = [...new Set(values.map(value => value.sourceId))]
+  const navigationIds = navIds(request, [...sourceIds.map(id => `go:${id}`), 'nav:catalog', 'nav:calculator'])
+  return {
+    status: 'insufficient_data',
+    summary: limitWords(
+      `Недостаточно данных: материалы сайта расходятся в поле «${conflict.field}» для «${conflict.entity}»: ${quote}. Проверьте первоисточник в карточке, прежде чем выбирать.`,
+      100,
+    ),
+    recommendations: [],
+    sourceIds,
+    clarification: 'Уточните, какому источнику доверять, или проверьте первоисточник в карточке модели.',
+    navigationIds,
   }
 }
 
 export function buildStubAnswer(request: ProviderRequest): StubAnswer {
   const { question, fragments, notes } = request
+  const intent = request.intent
+
+  // Приветствие, small talk, бессмыслица и посторонний запрос — без фактов и источников.
+  if (intent === 'greeting') return greet(request)
+  if (intent === 'small_talk') return smallTalk(request, question)
+  if (intent === 'nonsense') return nonsense(request)
+  if (intent === 'off_topic') return offTopic(request)
+  if (intent === 'memory' || isMemoryQuestion(question, effectiveFilters(question))) return memory(request, fragments)
+
+  const conflictAnswer = conflict(request)
+  if (conflictAnswer) return conflictAnswer
+
   const terms = queryTerms(question)
   const docFragments = fragments.filter(fragment => fragment.kind === 'article' || fragment.kind === 'term' || fragment.kind === 'tool')
   const modelFragments = fragments.filter(fragment => fragment.kind === 'model' || fragment.kind === 'online')
-  const picks = wantsModelPicks(question)
-
-  // Посторонний запрос: ни темы ИИ, ни моделей/запуска в вопросе.
-  if (!hasDomainSignal(question)) return outOfScope()
-
-  // Вопрос про расчёт памяти не отдаём модели; на всякий случай — честный отказ.
-  if (isMemoryQuestion(question) && modelFragments.length === 0) {
-    return {
-      status: 'insufficient_data',
-      summary: 'Недостаточно данных: расчёт памяти и запуска зависит от варианта модели, квантования, контекста и оборудования. Используйте локальный калькулятор.',
-      recommendations: [],
-      sourceIds: docFragments.slice(0, 3).map(fragment => fragment.id),
-      clarification: 'Укажите точный вариант модели, квантование, контекст и оборудование.',
-    }
-  }
+  const picks = intent === 'model' || wantsModelPicks(question)
 
   // Определение термина из словаря — раньше рекомендаций моделей.
   if (!picks) {
@@ -104,6 +218,7 @@ export function buildStubAnswer(request: ProviderRequest): StubAnswer {
         recommendations: [],
         sourceIds,
         clarification: null,
+        navigationIds: navIds(request, NAV_GLOSSARY),
       }
     }
   }
@@ -150,10 +265,15 @@ export function buildStubAnswer(request: ProviderRequest): StubAnswer {
       summary = limitWords(`По запросу на сайте есть такие варианты: ${chosen.map(model => model.title).join(', ')}. Причины и ограничения — ниже; проверяйте карточки перед выбором.`, 100)
     }
 
-    // Если тема — язык или диаризация, а подтверждённых моделей нет, не выдаём
-    // онлайн-модели за подходящие: такие запросы не доходят сюда (кандидаты
-    // отсекаются строгими условиями), поэтому здесь достаточно обычного ответа.
-    return { status: 'ok', summary, recommendations, sourceIds, clarification: null }
+    const cardId = cardNavId(chosen[0])
+    return {
+      status: 'ok',
+      summary,
+      recommendations,
+      sourceIds,
+      clarification: null,
+      navigationIds: navIds(request, [...(cardId ? [cardId] : []), 'nav:catalog', 'nav:calculator', 'nav:ranking']),
+    }
   }
 
   // Нет подтверждённых моделей, но есть предупреждения поиска (язык, диаризация,
@@ -174,27 +294,31 @@ export function buildStubAnswer(request: ProviderRequest): StubAnswer {
       recommendations: [],
       sourceIds: docFragments.slice(0, 5).map(fragment => fragment.id),
       clarification,
+      navigationIds: navIds(request, [...(cardNavId(docFragments[0]) ? [cardNavId(docFragments[0])!] : []), 'nav:catalog', 'nav:calculator', 'nav:knowledge']),
     }
   }
 
   // Только материалы: честно говорим, что нашли, без выдуманных рекомендаций.
   if (docFragments.length > 0) {
     const titles = docFragments.slice(0, 3).map(fragment => `«${fragment.title}»`).join(', ')
+    const cardId = cardNavId(docFragments[0])
     return {
       status: 'ok',
       summary: limitWords(`На сайте есть материалы по теме: ${titles}. В них — подробности и ограничения; откройте источники ниже.`, 100),
       recommendations: [],
       sourceIds: docFragments.slice(0, 5).map(fragment => fragment.id),
       clarification: null,
+      navigationIds: navIds(request, [...(cardId ? [cardId] : []), 'nav:knowledge', 'nav:articles', 'nav:catalog']),
     }
   }
 
   return {
-    status: 'insufficient_data',
-    summary: 'Недостаточно данных: в материалах сайта нет сведений по этому вопросу.',
+    status: 'clarification',
+    summary: 'Недостаточно данных: в материалах сайта нет сведений по этому вопросу. Попробуйте сформулировать иначе или выберите раздел ниже — подскажу, чем могу помочь.',
     recommendations: [],
     sourceIds: [],
-    clarification: 'Уточните задачу или проверьте формулировку.',
+    clarification: 'Уточните задачу или проверьте формулировку — подберу модель, сравню варианты или помогу с локальным запуском.',
+    navigationIds: navIds(request, NAV_GENERAL),
   }
 }
 

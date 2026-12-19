@@ -20,7 +20,7 @@ export interface CreateAppOptions {
   auth?: AuthModule | null
 }
 
-export const APP_VERSION = '0.5.0'
+export const APP_VERSION = '0.6.0'
 
 /**
  * Минимальные ответы, если модуль авторизации не удалось инициализировать

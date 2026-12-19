@@ -163,7 +163,7 @@ const BASE_CSS = `
   .brand { display: flex; align-items: center; gap: 14px; font-size: 38px; font-weight: 800; letter-spacing: -0.025em; line-height: 1; white-space: nowrap; }
   .brand-icon { width: 40px; height: 40px; border-radius: 10px; display: block; }
   .brand .dot { color: #ff8a7a; }
-  .tag { font-family: 'PT Sans', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: #a8dfa1; white-space: nowrap; }
+  .tag { font-family: 'PT Sans', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: .02em;color: #a8dfa1; white-space: nowrap; }
   .tag .dash { color: #ff8a7a; margin-right: 10px; }
   .main { flex: 1; min-height: 0; display: flex; align-items: center; gap: 42px; padding: 16px 0 12px; }
   .logo-tile {
@@ -173,7 +173,7 @@ const BASE_CSS = `
   }
   .logo-tile svg { width: 86px; height: 86px; display: block; }
   .copy { min-width: 0; flex: 1; }
-  .kicker { margin: 0 0 10px; font-family: 'PT Sans', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: #a8dfa1; }
+  .kicker { margin: 0 0 10px; font-family: 'PT Sans', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: .02em;color: #a8dfa1; }
   .name { margin: 0; font-weight: 800; letter-spacing: -0.032em; line-height: 1.03; color: #f7faf5; text-wrap: balance; }
   .purpose { margin: 16px 0 0; font-size: 29px; line-height: 1.26; font-weight: 700; color: #d6e8de; text-wrap: balance; }
   .footer { display: flex; flex-direction: column; gap: 15px; }

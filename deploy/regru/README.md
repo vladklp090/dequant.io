@@ -52,7 +52,7 @@ npm run build   # VITE_SITE_URL=https://dequantlabs.ru из .env; VITE_API_BASE 
    `X-Forwarded-Proto` (SSL терминируется на nginx, `%{HTTPS}` в Apache всегда off).
 
 **Статус в этой среде (19.12.2026):** выложено в
-`/var/www/u3773497/data/www/dequantlabs.ru` (592 файла, сборка 0.5.0), Let's Encrypt для
+`/var/www/u3773497/data/www/dequantlabs.ru` (594 файла, сборка 0.6.0), Let's Encrypt для
 `dequantlabs.ru`/`www` выпущен, HTTPS работает, `www` открывается, HTTP→HTTPS 301.
 
 ## Проверка после выкладки

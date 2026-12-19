@@ -181,12 +181,11 @@ export function renderPreviewPage(input: PreviewPageInput): string {
     }
     .kicker {
       margin: 0 0 14px;
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: 'PT Sans', sans-serif;
       font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: #a8dfa1;
+      letter-spacing: .02em;
+color: #a8dfa1;
     }
     h1 { margin: 0 0 16px; font-size: clamp(32px, 6vw, 52px); line-height: 1.06; letter-spacing: -0.03em; }
     .description { margin: 0 0 26px; max-width: 62ch; font-size: 18px; color: #cfe4d8; }

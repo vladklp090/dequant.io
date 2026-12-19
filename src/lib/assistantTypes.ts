@@ -5,31 +5,37 @@
  * адаптер (server/assistant/**), и клиент (SmartSearch/AssistantPanel).
  *
  * Важно: генерация по умолчанию выключена. Сервер — единственный источник
- * истины о том, вызывать ли модель; клиент использует isSubstantiveQuestion
- * только чтобы не отправлять на /api/assistant/ask заведомо обычные
- * поисковые запросы (название модели, простые фильтры).
+ * истины о том, что происходит с запросом. При включённом помощнике любой
+ * непустой запрос («привет», бессмыслица, название модели, вопрос о памяти,
+ * follow-up) уходит в LLM; клиент использует эвристики только для автозапуска
+ * чата после паузы.
  */
 
 export type AssistantProviderKind = 'openai-compatible' | 'stub'
 
 /**
- * Маршрут обработки запроса:
- *  - ordinary  — обычный поиск без модели (название, статья, простые фильтры);
- *  - empty     — нет подходящих фрагментов/подтверждённых моделей, модель не вызывалась;
- *  - memory    — вопрос про расчёт памяти/запуска: направляем в локальный калькулятор;
- *  - conflict  — найденные фрагменты противоречат друг другу: показываем расхождение;
- *  - generated — модель вызвана и вернула валидный ответ;
- *  - fallback  — модель вызывалась, но ответ невалиден/неподтверждён/недоступен; показана исходная выдача.
+ * Маршрут обработки запроса. Ранних выходов без модели больше нет: любой
+ * непустой запрос при включённом помощнике уходит в LLM.
+ *  - generated — модель вызвана и вернула валидный ответ (в т.ч. приветствие,
+ *                бессмыслица, off-topic, память, конфликт данных, пустая выдача);
+ *  - fallback  — модель вызывалась, но ответ невалиден/неподтверждён/недоступен;
+ *                показана дружелюбная заглушка «Не получилось получить ответ ИИ…»
+ *                и варианты перехода (навигация).
  */
-export type AssistantRoute = 'ordinary' | 'empty' | 'memory' | 'conflict' | 'generated' | 'fallback'
+export type AssistantRoute = 'generated' | 'fallback'
+
+/**
+ * Тип запроса, определённый сервером (подсказка для модели и контекстные
+ * варианты перехода по умолчанию). Не влияет на то, вызывается ли модель:
+ * она вызывается всегда.
+ */
+export type AssistantIntent = 'greeting' | 'small_talk' | 'nonsense' | 'off_topic' | 'memory' | 'model' | 'general'
+
+export const ASSISTANT_INTENTS: AssistantIntent[] = ['greeting', 'small_talk', 'nonsense', 'off_topic', 'memory', 'model', 'general']
 
 export type AssistantAnswerStatus = 'ok' | 'insufficient_data' | 'clarification' | 'out_of_scope' | 'fallback'
 
 export type AssistantFallbackReason =
-  | 'no_results'
-  | 'no_strict_model_candidates'
-  | 'memory_calculation'
-  | 'conflicting_data'
   | 'provider_timeout'
   | 'provider_unavailable'
   | 'provider_http_error'
@@ -127,6 +133,27 @@ export interface AssistantAction {
 }
 
 /**
+ * Вариант перехода из ответа помощника. Модель возвращает только ID из
+ * переданного справочника, а сервер сам резолвит их в безопасные внутренние
+ * ссылки (href всегда начинается с «/»). Переход выполняется только по клику
+ * пользователя: никаких автопереходов/редиректов из ответа ассистента нет.
+ */
+export interface AssistantNavigationOption {
+  id: string
+  label: string
+  href: string
+  description: string
+}
+
+/** Статусы ответа. UI показывает их нейтрально (без «ошибок» и «вне тематики»). */
+/** Максимум вариантов перехода в ответе (2–4; ИИ может предложить до 5 — лишние отбрасываются). */
+export const ASSISTANT_NAVIGATION_MAX = 4
+/** Сколько navigationIds принимаем от модели (0–5). */
+export const ASSISTANT_NAVIGATION_MAX_PICKS = 5
+/** Минимум вариантов перехода, который сервер гарантирует в ответе. */
+export const ASSISTANT_NAVIGATION_MIN = 2
+
+/**
  * Реплика истории чата для многоходового диалога. Клиент присылает последние
  * 2–4 сообщения; сервер проверяет их так же строго, как и вопрос, и передаёт
  * модели только как контекст (факты и ID по-прежнему берутся из фрагментов).
@@ -154,19 +181,28 @@ export interface AssistantAskRequest {
 export interface AssistantAskResponse {
   query: string
   route: AssistantRoute
-  /** Человекочитаемое объяснение маршрута (почему модель не вызывалась / что произошло). */
+  /** Тип запроса (приветствие, бессмыслица, модель, память, …). */
+  intent: AssistantIntent
+  /** Человекочитаемое объяснение маршрута (что произошло). */
   reason: string
   modelCalled: boolean
   provider: AssistantProviderKind
   testProvider: boolean
   answer: AssistantAnswer | null
+  /**
+   * «Куда перейти»: 2–5 безопасных внутренних ссылок, выбранных ИИ из
+   * справочника разделов/карточек (или подставленных сервером по умолчанию).
+   * Всегда непустой массив; переход — только по клику.
+   */
+  navigation: AssistantNavigationOption[]
   /** Записи сайта для фрагментов/выдачи; до 5 штук, не из текста модели. */
   resolvedSources: ResolvedSource[]
   search: AssistantSearchBlock
+  /** Явные CTA (например, калькулятор для вопросов о памяти); навигация — основной способ. */
   actions: AssistantAction[]
   limits: AssistantLimits
   latencyMs: number
-  /** Размер пользовательского промпта в символах (0, если модель не вызывалась). */
+  /** Размер пользовательского промпта в символах. */
   promptChars: number
   generatedAt: string
 }
@@ -212,6 +248,50 @@ export function isSubstantiveQuestion(value: string): boolean {
   const question = normalize(value)
   if (question.length < 4) return false
   return QUESTION_SIGNAL.test(question)
+}
+
+/**
+ * Приветствия и короткий small talk. На них ИИ тоже отвечает (здоровается и
+ * предлагает задать вопрос по сайту), а клиент разрешает автозапуск чата.
+ * Список намеренно узкий: фраза с содержательным вопросом («привет, какая
+ * модель лучше для кода?») сюда не попадает и обрабатывается как обычный запрос.
+ */
+const GREETING_EXACT = new RegExp(
+  '^(?:' +
+    [
+      'привет(?:ик)?', 'здравствуй(?:те)?', 'приветствую', 'здрасьте', 'салют', 'хай',
+      'hello', 'hi', 'hey',
+      'добр(?:ый|ое) (?:день|утро|вечер)', 'доброго (?:времени суток|дня)',
+    ].join('|') +
+    ')(?:[!,.\\s]+(?:как дела|как настроение|как вы|как ты|друзья|всем))?[!?.,\\s]*$',
+)
+
+const SMALL_TALK_EXACT = new RegExp(
+  '^(?:' +
+    [
+      'спасибо(?: большое| огромное)?', 'благодарю', 'благодарствую', 'пасиб(?:о)?', 'thanks', 'thank you', 'thx',
+      'как дела', 'как настроение', 'как ты', 'как вы', 'кто ты', 'ты кто', 'что ты умеешь', 'что умеешь',
+      'чем (?:ты )?можешь помочь', 'чем помочь', 'помоги(?:те)?', 'пока', 'до свидания', 'до встречи', 'прощай',
+      'хорошего дня', 'ок', 'окей', 'понятно', 'ясно',
+    ].join('|') +
+    ')[!?.,\\s]*$',
+)
+
+export function isGreeting(value: string): boolean {
+  const query = normalize(value)
+  if (!query || query.length > 80) return false
+  return GREETING_EXACT.test(query)
+}
+
+/** Приветствие, благодарность, прощание или короткая реплика о помощнике. */
+export function isSmallTalk(value: string): boolean {
+  const query = normalize(value)
+  if (!query || query.length > 80) return false
+  return isGreeting(query) || SMALL_TALK_EXACT.test(query)
+}
+
+export function isGreetingOrSmallTalk(value: string): boolean {
+  return isSmallTalk(value)
 }
 
 const MEMORY_NOUN = /(?:vram|видеопамят[а-я]*|памят[а-я]*|озу|ram|гб|gb|гигабайт[а-я]*|видеокарт[а-я]*|gpu)/i

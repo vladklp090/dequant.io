@@ -24,11 +24,10 @@ import './AssistantPanel.css'
 /**
  * Панель помощника в поиске (§6).
  *
- * Показывается только когда генерация реально включена и пользователь отправил
- * содержательный вопрос. Все ссылки, названия, цены и характеристики берутся из
- * resolvedSources (записей сайта), а не из текста модели. При выключенном
- * помощнике или недоступном сервере панель не рендерится вовсе — остаётся
- * обычный поиск.
+ * Устаревшая панель (основной UI — SearchChat). Оставлена для совместимости:
+ * показывает ответ ИИ, блок «Куда перейти» (до карточек/источников), карточки,
+ * источники и нейтральные статусы. Все ссылки, названия, цены и характеристики
+ * берутся из resolvedSources (записей сайта), а не из текста модели.
  */
 export interface AssistantPanelProps {
   query: string
@@ -110,25 +109,20 @@ function RecommendationCard({ recommendation, source }: { recommendation: Assist
 }
 
 const STATUS_LABEL: Record<AssistantAnswerStatus, string> = {
-  ok: 'Ответ по материалам сайта',
-  insufficient_data: 'Недостаточно данных',
-  clarification: 'Нужно уточнение',
-  out_of_scope: 'Вне тематики dequantLabs',
-  fallback: 'Исходная выдача поиска',
+  ok: 'Ответ ИИ',
+  insufficient_data: 'Нужно уточнить',
+  clarification: 'Нужно уточнить',
+  out_of_scope: 'Помощь по сайту',
+  fallback: 'Помощь по сайту',
 }
 
-const ROUTE_BADGE: Partial<Record<AssistantRoute, { label: string; tone: 'ok' | 'warn' | 'neutral' }>> = {
-  generated: { label: 'Ответ помощника', tone: 'ok' },
-  memory: { label: 'Недостаточно данных', tone: 'warn' },
-  empty: { label: 'Недостаточно данных', tone: 'warn' },
-  conflict: { label: 'Источники расходятся', tone: 'warn' },
-  fallback: { label: 'Ответ не подтверждён', tone: 'warn' },
+const ROUTE_BADGE: Record<AssistantRoute, { label: string; tone: 'ok' | 'neutral' }> = {
+  generated: { label: 'Ответ ИИ', tone: 'ok' },
+  fallback: { label: 'Помощь по сайту', tone: 'neutral' },
 }
 
 function sourceSectionLabel(route: AssistantRoute, status: AssistantAnswerStatus | undefined): string {
-  if (route === 'fallback') return 'Исходная выдача поиска'
-  if (route === 'conflict') return 'Расходящиеся источники'
-  if (route === 'memory' || route === 'empty') return 'Найденные материалы'
+  if (route === 'fallback') return 'Подходящие варианты из каталога'
   if (status === 'ok') return 'Источники'
   return 'Найденные материалы'
 }
@@ -196,8 +190,8 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
 
   const answer = result.answer
   const sourceById = new Map(result.resolvedSources.map(source => [source.id, source]))
-  const routeBadge = result.route === 'empty' && answer?.status === 'out_of_scope'
-    ? { label: 'Вне тематики dequantLabs', tone: 'neutral' as const }
+  const routeBadge = answer?.status === 'out_of_scope'
+    ? { label: 'Помощь по сайту', tone: 'neutral' as const }
     : ROUTE_BADGE[result.route]
   const recEntries = (answer?.recommendations ?? [])
     .map(recommendation => ({ recommendation, source: sourceById.get(recommendation.sourceId) }))
@@ -216,12 +210,12 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
   const statusLabel = answer ? STATUS_LABEL[answer.status] : null
   const showClarification = Boolean(answer?.clarification)
   const isFallbackRoute = result.route === 'fallback'
-  const isOutOfScope = answer?.status === 'out_of_scope'
   const noSources = cited.length === 0 && recEntries.length === 0
+  const navigation = result.navigation ?? []
 
   return (
     <section
-      className={`assistant-panel${isFallbackRoute ? ' is-fallback' : ''}${isOutOfScope ? ' is-out-of-scope' : ''}`}
+      className={`assistant-panel${isFallbackRoute ? ' is-fallback' : ''}`}
       aria-label="Помощник в поиске"
       aria-live="polite"
     >
@@ -251,6 +245,25 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
             </div>
           )}
 
+          {navigation.length > 0 && (
+            <div className="assistant-section assistant-nav">
+              <p className="assistant-section-label">Куда перейти</p>
+              <ul className="assistant-nav-list">
+                {navigation.map(item => (
+                  <li key={item.id}>
+                    <Link className="assistant-nav-link" to={item.href}>
+                      <span className="assistant-nav-copy">
+                        <strong>{item.label}</strong>
+                        <small>{item.description}</small>
+                      </span>
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {recEntries.length > 0 && (
             <div className="assistant-section">
               <p className="assistant-section-label">Рекомендации помощника</p>
@@ -260,20 +273,6 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
                 ))}
               </ul>
             </div>
-          )}
-
-          {isFallbackRoute && (
-            <p className="assistant-note assistant-note-warn">
-              <AlertTriangle size={14} aria-hidden="true" />
-              Модель не дала проверенного ответа, поэтому показана исходная выдача поиска. Условия поиска не ослаблены.
-            </p>
-          )}
-
-          {isOutOfScope && (
-            <p className="assistant-note">
-              <Info size={14} aria-hidden="true" />
-              Помощник отвечает только по публичным материалам dequantLabs о выборе, сравнении и локальном запуске ИИ.
-            </p>
           )}
 
           {showSources && (
@@ -331,15 +330,15 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
             </p>
           )}
 
-          {!isOutOfScope && noSources && !showClarification && suggestions.length === 0 && notes.length === 0 && !hasActions && (
+          {answer.status !== 'out_of_scope' && noSources && !showClarification && suggestions.length === 0 && notes.length === 0 && !hasActions && navigation.length === 0 && (
             <p className="assistant-note">
               <Info size={14} aria-hidden="true" />
-              Подходящих материалов на сайте не нашлось — условия не ослаблялись.
+              Подходящих материалов на сайте не нашлось — попробуйте уточнить запрос или выбрать раздел ниже.
             </p>
           )}
         </>
       ) : (
-        <p className="assistant-summary is-fallback">Помощник не сформировал ответ. Условия поиска не ослаблены.</p>
+        <p className="assistant-summary is-fallback">Не получилось получить ответ ИИ. Попробуйте ещё раз или выберите раздел ниже.</p>
       )}
 
       <p className="assistant-foot">

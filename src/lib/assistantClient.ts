@@ -2,9 +2,12 @@ import type {
   AssistantAskRequest,
   AssistantAskResponse,
   AssistantErrorPayload,
+  AssistantIntent,
   AssistantLimits,
+  AssistantNavigationOption,
   AssistantStatus,
 } from './assistantTypes.ts'
+import { ASSISTANT_INTENTS } from './assistantTypes.ts'
 import { apiUrl } from './apiBase.ts'
 
 /**
@@ -69,25 +72,44 @@ export function parseAssistantStatus(value: unknown): AssistantStatus | null {
   }
 }
 
+function parseNavigationOption(value: unknown): AssistantNavigationOption | null {
+  if (!isRecord(value)) return null
+  const { id, label, href, description } = value
+  if (typeof id !== 'string' || !id || typeof label !== 'string' || !label || typeof description !== 'string') return null
+  // Ссылки «Куда перейти» — только внутренние пути сайта (защита от редиректов).
+  if (typeof href !== 'string' || !href.startsWith('/') || href.startsWith('//')) return null
+  return { id, label, href, description }
+}
+
 /** Мягкая проверка ответа /api/assistant/ask; при неожиданной форме бросаем ошибку. */
 export function parseAssistantAskResponse(value: unknown): AssistantAskResponse | null {
   if (!isRecord(value)) return null
-  const { route, resolvedSources, search, answer, actions, limits, provider, testProvider } = value
+  const { route, resolvedSources, search, answer, actions, limits, provider, testProvider, intent, navigation } = value
   if (typeof route !== 'string' || !Array.isArray(resolvedSources) || !isRecord(search) || !Array.isArray(actions)) return null
   const parsedLimits = parseLimits(limits)
   if (!parsedLimits) return null
   if (typeof value.query !== 'string' || typeof value.reason !== 'string' || typeof value.modelCalled !== 'boolean') return null
   if (provider !== 'stub' && provider !== 'openai-compatible') return null
+  if (typeof intent !== 'string' || !ASSISTANT_INTENTS.includes(intent as AssistantIntent)) return null
   if (!Array.isArray(search.results) || !Array.isArray(search.notes) || !Array.isArray(search.suggestions) || !Array.isArray(search.activeFilters)) return null
   if (answer !== null && !isRecord(answer)) return null
+  if (!Array.isArray(navigation)) return null
+  const parsedNavigation: AssistantNavigationOption[] = []
+  for (const item of navigation) {
+    const option = parseNavigationOption(item)
+    if (!option) return null
+    parsedNavigation.push(option)
+  }
   return {
     query: value.query,
     route: route as AssistantAskResponse['route'],
+    intent: intent as AssistantIntent,
     reason: value.reason,
     modelCalled: value.modelCalled,
     provider,
     testProvider: testProvider === true && provider === 'stub',
     answer: answer as AssistantAskResponse['answer'],
+    navigation: parsedNavigation,
     resolvedSources: resolvedSources as AssistantAskResponse['resolvedSources'],
     search: search as unknown as AssistantAskResponse['search'],
     actions: actions as AssistantAskResponse['actions'],

@@ -104,9 +104,32 @@ try {
 
   // --- Избранное синхронизируется с сервером ---
   await page.goto('/models?source=editorial', { waitFor: "document.querySelectorAll('.editorial-card').length > 0" })
+  // В headless Chrome клик по иконке карточки иногда теряется (анимация/скролл):
+  // прокручиваем кнопку в центр, ждём появления локального избранного и при
+  // необходимости повторяем программный click (как для кнопки «Выйти» ниже).
+  await page.evaluate("document.querySelector('.editorial-card .card-icon-action')?.scrollIntoView({ block: 'center', behavior: 'instant' })")
+  await sleep(250)
   await page.click('.editorial-card .card-icon-action')
-  await sleep(700)
-  const favs = await page.evaluate("fetch('/api/me/favorites', { credentials: 'same-origin' }).then(r => r.json())")
+  const localCount = () => page.evaluate("JSON.parse(localStorage.getItem('dequant-favorites') || '[]').length")
+  let clicked = false
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    await sleep(150)
+    if ((await localCount()) > 0) { clicked = true; break }
+  }
+  if (!clicked) {
+    await page.evaluate("document.querySelector('.editorial-card .card-icon-action')?.click()")
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      await sleep(150)
+      if ((await localCount()) > 0) { clicked = true; break }
+    }
+  }
+  // Дожидаемся синхронизации с сервером (PUT /api/me/favorites).
+  let favs = { modelIds: [] }
+  for (let attempt = 0; attempt < 16; attempt += 1) {
+    await sleep(200)
+    favs = await page.evaluate("fetch('/api/me/favorites', { credentials: 'same-origin' }).then(r => r.json())")
+    if (Array.isArray(favs?.modelIds) && favs.modelIds.length === 1) break
+  }
   const localFavs = await page.evaluate("JSON.parse(localStorage.getItem('dequant-favorites') || '[]')")
   check('лайк на карточке сохранился на сервере', Array.isArray(favs?.modelIds) && favs.modelIds.length === 1, JSON.stringify(favs))
   check('локальное избранное совпадает с серверным', JSON.stringify(localFavs) === JSON.stringify(favs?.modelIds ?? []), `local=${JSON.stringify(localFavs)} server=${JSON.stringify(favs?.modelIds)}`)
@@ -163,7 +186,7 @@ try {
   check('калькулятор: без VRAM и RAM — «Недостаточно данных» и список параметров', missing.includes('VRAM') || missing.includes('Видеопамять') || missing.includes('видеопамять'), missing)
   await page.screenshot('server-calculator-insufficient-1440')
 
-  // --- Помощник (stub) ---
+  // --- Помощник (stub): новый контракт 19.12.2026 ---
   await page.goto('/', { waitFor: "document.querySelector('#smart-search-input') !== null" })
   await page.click('#smart-search-input')
   await page.type('#smart-search-input', 'Сравни Qwen4 Max и Claude Fable')
@@ -172,30 +195,115 @@ try {
   const assistantReady = /помощник: тестовый провайдер|помощник включ/.test(footText)
   check('помощник: при enabled в поиске есть честная пометка о помощнике', assistantReady, `foot=${footText}`)
   if (assistantReady) {
+    const waitAnswer = async (count = 1) => {
+      await page.waitFor(`!document.querySelector('.search-chat .is-typing') && document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error) .search-chat-bubble.is-assistant').length >= ${count}`, { timeout: 20000, label: `ответ помощника (stub) #${count}` }).catch(() => {})
+    }
+    const readAnswer = () => page.evaluate(`(() => {
+      const rows = Array.from(document.querySelectorAll('.search-chat-row.is-assistant:not(.is-typing):not(.is-error)'));
+      const row = rows[rows.length - 1];
+      const bubble = row ? row.querySelector('.search-chat-bubble.is-assistant') : null;
+      const nav = bubble ? bubble.querySelector('.search-chat-nav') : null;
+      const firstCard = bubble ? bubble.querySelector('.search-chat-variant') : null;
+      const firstSource = bubble ? bubble.querySelector('.search-chat-source') : null;
+      const before = (a, b) => (!a || !b ? null : Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+      return {
+        route: row ? row.getAttribute('data-route') : null,
+        intent: row ? row.getAttribute('data-intent') : null,
+        badges: Array.from(bubble ? bubble.querySelectorAll('.search-chat-meta .search-chat-badge') : []).map(el => el.innerText.trim()),
+        badgeClasses: Array.from(bubble ? bubble.querySelectorAll('.search-chat-meta .search-chat-badge') : []).map(el => el.className),
+        text: bubble && bubble.querySelector('.search-chat-text') ? bubble.querySelector('.search-chat-text').innerText.trim() : '',
+        hasError: !!document.querySelector('.search-chat-bubble.is-error, .search-chat-row.is-error'),
+        testBadge: !!document.querySelector('.search-chat .search-chat-badge.is-test'),
+        navLabel: bubble && bubble.querySelector('.search-chat-nav .search-chat-section-label') ? bubble.querySelector('.search-chat-nav .search-chat-section-label').innerText.trim() : '',
+        nav: Array.from(bubble ? bubble.querySelectorAll('.search-chat-nav-link') : []).map(el => ({
+          href: el.getAttribute('href') || '',
+          label: el.querySelector('.search-chat-nav-label') ? el.querySelector('.search-chat-nav-label').innerText.trim() : '',
+          desc: el.querySelector('.search-chat-nav-desc') ? el.querySelector('.search-chat-nav-desc').innerText.trim() : '',
+        })),
+        navBeforeCards: before(nav, firstCard),
+        navBeforeSources: before(nav, firstSource),
+        variants: Array.from(bubble ? bubble.querySelectorAll('.search-chat-variant') : []).length,
+        sources: Array.from(bubble ? bubble.querySelectorAll('.search-chat-source') : []).length,
+        internalLinks: Array.from(document.querySelectorAll(".search-chat a[href^='#/']")).length,
+      };
+    })()`)
+    const closeChat = async () => {
+      await page.press('Escape')
+      await page.waitFor("document.querySelector('.search-chat') === null", { timeout: 8000, label: 'закрытие чата' }).catch(async () => {
+        await page.evaluate("document.querySelector('.search-chat-close')?.click()")
+        await page.waitFor("document.querySelector('.search-chat') === null", { timeout: 8000, label: 'закрытие чата' })
+      })
+      await sleep(350)
+    }
+    const openStubChat = async query => {
+      await page.fill('#smart-search-input', query)
+      await page.press('Enter')
+      await page.waitFor("document.querySelector('.search-chat') !== null", { timeout: 15000, label: `чат «${query}»` }).catch(() => {})
+      await waitAnswer(1)
+      await sleep(500)
+      return readAnswer()
+    }
+
+    // 1) Сравнение моделей: ИИ-ответ (stub), нейтральные статусы, обычный регистр, тестовый провайдер.
     await page.press('Enter')
     await page.waitFor("document.querySelector('.search-chat') !== null", { timeout: 15000, label: 'чат-окно помощника' }).catch(() => {})
-    await page.waitFor("document.querySelector('.search-chat .search-chat-badge.is-test') !== null", { timeout: 15000, label: 'ответ в чат-окне' }).catch(() => {})
-    await sleep(600)
-    const assistantText = norm(await page.text('.search-chat'))
-    check('помощник: ответ показан в отдельном чат-окне и помечен как тестовый провайдер', (await page.exists('.search-chat .search-chat-badge.is-test')) || /Тестовый провайдер/i.test(assistantText), assistantText.slice(0, 300))
-    check('помощник: в ответе есть источники-ссылки на сайт', (await page.count(".search-chat a[href^='#/']")) > 0, `ссылок на записи сайта нет; hrefs=${JSON.stringify(await page.attrAll('.search-chat a', 'href'))}`)
+    await waitAnswer(1)
+    await sleep(500)
+    const compare = await readAnswer()
+    const regularCase = compare.badges.every(label => label !== label.toUpperCase())
+      && compare.navLabel === 'Куда перейти'
+      && compare.nav.every(item => item.label.length > 0 && item.desc.length > 0 && item.label !== item.label.toUpperCase())
+    check(
+      'помощник: ответ ИИ в чат-окне — тестовый провайдер, нейтральные бейджи («Ответ ИИ», без «Вне тематики»/«Недостаточно данных»), обычный регистр',
+      compare.route === 'generated' && compare.testBadge === true && compare.text.length > 40 && compare.hasError === false
+        && compare.badges.some(label => label === 'Ответ ИИ')
+        && !compare.badges.some(label => /вне тематики|недостаточно данных|ошибк|не подтверждён/i.test(label))
+        && !compare.badgeClasses.some(cls => /is-warn|is-error/.test(cls))
+        && regularCase,
+      JSON.stringify({ route: compare.route, badges: compare.badges, navLabel: compare.navLabel, text: compare.text.slice(0, 160), regularCase }),
+    )
     await page.screenshot('server-assistant-stub-1440')
 
-    // Вопрос про память: без вызова модели, «Недостаточно данных» и ссылка на калькулятор.
-    await page.press('Escape')
-    await page.waitFor("document.querySelector('.search-chat') === null", { timeout: 8000, label: 'закрытие чата' }).catch(async () => {
-      await page.evaluate("document.querySelector('.search-chat-close')?.click()")
-      await page.waitFor("document.querySelector('.search-chat') === null", { timeout: 8000, label: 'закрытие чата' })
-    })
-    await sleep(300)
-    await page.fill('#smart-search-input', 'Какая модель запустится на 12 ГБ VRAM?')
-    await page.press('Enter')
-    await page.waitFor("document.querySelector('.search-chat') !== null", { timeout: 15000, label: 'чат про VRAM' }).catch(() => {})
-    await page.waitFor("document.querySelector('.search-chat')?.innerText.includes('Недостаточно данных')", { timeout: 15000, label: 'ответ про VRAM' }).catch(() => {})
-    await sleep(600)
-    const memoryText = norm(await page.text('.search-chat'))
-    const calcLink = await page.count(".search-chat a[href='#/calculator'], .search-chat a[href^='#/calculator']")
-    check('помощник: вопрос про 12 ГБ VRAM → «Недостаточно данных» и ссылка на /calculator', memoryText.includes('Недостаточно данных') && calcLink > 0, `text=${memoryText.slice(0, 300)} calcLinks=${calcLink}`)
+    // 2) «Куда перейти» — 2–4 внутренних варианта, раньше карточек/источников; ссылки на записи сайта на месте.
+    const navHrefs = compare.nav.map(item => item.href)
+    const navInternal = compare.nav.length >= 2 && compare.nav.length <= 4
+      && compare.nav.every(item => item.label.length > 0 && item.desc.length > 0 && /^#\//.test(item.href) && !item.href.startsWith('#//'))
+    const cardHref = navHrefs.find(href => /^#\/models\?model=/.test(href)) ?? ''
+    check(
+      'помощник: «Куда перейти» (2–4 внутренних варианта: карточка модели, каталог, калькулятор) идёт раньше карточек/источников; ссылки на записи сайта на месте',
+      navInternal && cardHref.length > 0 && navHrefs.includes('#/models') && navHrefs.includes('#/calculator')
+        && compare.navBeforeCards === true && (compare.sources === 0 || compare.navBeforeSources === true)
+        && compare.internalLinks > 0 && compare.variants >= 1,
+      JSON.stringify({ nav: navHrefs, beforeCards: compare.navBeforeCards, beforeSources: compare.navBeforeSources, variants: compare.variants, links: compare.internalLinks }),
+    )
+    await closeChat()
+
+    // 3) «привет» → приветствие ИИ + варианты; 12 ГБ VRAM → ИИ про калькулятор, навигация /calculator и /learn/local.
+    const greeting = await openStubChat('привет')
+    await closeChat()
+    const memory = await openStubChat('Какая модель запустится на 12 ГБ VRAM?')
+    const greetingNav = greeting.nav.map(item => item.href)
+    const memoryNav = memory.nav.map(item => item.href)
+    const greetingOk = greeting.intent === 'greeting' && greeting.route === 'generated' && greeting.hasError === false
+      && greeting.text.length > 25 && /здравствуй|привет|помощник|помогу|подбер|спросите|задайте/i.test(greeting.text)
+      && greeting.nav.length >= 2 && greeting.nav.length <= 4
+      && greetingNav.includes('#/models') && greetingNav.includes('#/calculator')
+      && greeting.badges.includes('Ответ ИИ') && !greeting.badges.some(label => /вне тематики|недостаточно данных|ошибк/i.test(label))
+    const memoryOk = memory.intent === 'memory' && memory.route === 'generated' && memory.hasError === false
+      && /калькулятор/i.test(memory.text)
+      && memory.nav.length >= 2 && memory.nav.length <= 4
+      && memoryNav.includes('#/calculator') && memoryNav.includes('#/learn/local')
+      && memory.badges.includes('Ответ ИИ') && memory.badges.includes('Нужно уточнить')
+      && !memory.badges.some(label => /вне тематики|недостаточно данных|ошибк/i.test(label))
+      && !memory.badgeClasses.some(cls => /is-warn|is-error/.test(cls))
+    check(
+      'помощник: «привет» → приветствие ИИ и «Куда перейти»; 12 ГБ VRAM → ИИ про калькулятор, навигация /calculator и /learn/local, нейтральные статусы',
+      greetingOk && memoryOk,
+      JSON.stringify({
+        greeting: { intent: greeting.intent, route: greeting.route, badges: greeting.badges, text: greeting.text.slice(0, 110), nav: greetingNav },
+        memory: { intent: memory.intent, route: memory.route, badges: memory.badges, text: memory.text.slice(0, 150), nav: memoryNav },
+      }),
+    )
     await page.screenshot('server-assistant-vram-1440')
   }
 

@@ -124,7 +124,6 @@
   color: var(--muted-ink);
   font: 600 10px/1.4 'PT Sans', sans-serif;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .calc-fields-grid {
@@ -533,8 +532,7 @@
   margin: 0 0 3px;
   color: var(--muted-ink);
   font: 600 9px/1.4 'PT Sans', sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: .02em;
 }
 
 .calc-facts dd {
@@ -768,8 +766,7 @@
 .calc-kind {
   color: var(--muted-ink);
   font: 600 9px/1.4 'PT Sans', sans-serif;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: .02em;
 }
 
 .calc-improvements .calc-note { margin-top: 4px; font-size: 12px; }
@@ -938,9 +935,8 @@
 
 .calc-mode-tab-kicker {
   font: 600 9px/1.4 'PT Sans', sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.82;
+  letter-spacing: .02em;
+opacity: 0.82;
   overflow-wrap: anywhere;
 }
 
@@ -1187,8 +1183,7 @@
   color: var(--muted-ink);
   font: 600 9px/1.4 'PT Sans', sans-serif;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
+overflow-wrap: anywhere;
 }
 
 .calc-speed-samples strong {

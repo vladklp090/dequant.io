@@ -28,8 +28,10 @@ import './SearchChat.css'
  * Отдельное чат-окно поиска dequantLabs (портал в body, выше шапки).
  *
  * Окно показывает историю сообщений, индикатор «ИИ печатает…», ответ ИИ,
- * карточки вариантов моделей (даже при «Недостаточно данных» — из выдачи
- * поиска), источники, действия (калькулятор и т. п.) и follow-up подсказки.
+ * блок «Куда перейти» (варианты перехода от ИИ — сразу под ответом, до карточек
+ * и источников), карточки вариантов моделей, источники, действия и follow-up
+ * подсказки. Переход — только по клику пользователя: автопереходов и
+ * редиректов из ответа ассистента нет.
  * Закрывается по ×, Esc и клику по фону; фокус-трап и aria-modal; на мобильном
  * занимает весь экран. Данные для карточек — только из ответа сервера.
  */
@@ -54,36 +56,30 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ')
 
+// Нейтральные подписи статусов: никаких «ошибок», «вне тематики» и
+// предупреждающих красных/жёлтых бейджей для нормальных ответов ИИ.
 const STATUS_LABEL: Record<AssistantAnswerStatus, string> = {
-  ok: 'Ответ по материалам сайта',
-  insufficient_data: 'Недостаточно данных',
-  clarification: 'Нужно уточнение',
-  out_of_scope: 'Вне тематики dequantLabs',
-  fallback: 'Исходная выдача поиска',
+  ok: 'Ответ ИИ',
+  insufficient_data: 'Нужно уточнить',
+  clarification: 'Нужно уточнить',
+  out_of_scope: 'Помощь по сайту',
+  fallback: 'Помощь по сайту',
 }
 
-const ROUTE_BADGE: Partial<Record<AssistantRoute, { label: string; tone: 'ok' | 'warn' | 'neutral' | 'search' }>> = {
+const ROUTE_BADGE: Record<AssistantRoute, { label: string; tone: 'ok' | 'neutral' }> = {
   generated: { label: 'Ответ ИИ', tone: 'ok' },
-  memory: { label: 'Недостаточно данных', tone: 'warn' },
-  empty: { label: 'Недостаточно данных', tone: 'warn' },
-  conflict: { label: 'Источники расходятся', tone: 'warn' },
-  fallback: { label: 'Ответ не подтверждён', tone: 'warn' },
-  ordinary: { label: 'Подбор по каталогу', tone: 'search' },
+  fallback: { label: 'Помощь по сайту', tone: 'neutral' },
 }
 
-function routeBadge(result: AssistantAskResponse): { label: string; tone: 'ok' | 'warn' | 'neutral' | 'search' } {
-  if (result.route === 'empty' && result.answer?.status === 'out_of_scope') {
-    return { label: 'Вне тематики dequantLabs', tone: 'neutral' }
-  }
-  return ROUTE_BADGE[result.route] ?? { label: 'Ответ помощника', tone: 'neutral' }
+function routeBadge(result: AssistantAskResponse): { label: string; tone: 'ok' | 'neutral' } {
+  if (result.answer?.status === 'out_of_scope') return { label: 'Помощь по сайту', tone: 'neutral' }
+  return ROUTE_BADGE[result.route] ?? { label: 'Ответ ИИ', tone: 'neutral' }
 }
 
 function cardsLabel(result: AssistantAskResponse): string {
-  if (result.route === 'ordinary') return 'Подходящие варианты'
-  if (result.route === 'fallback') return 'Исходная выдача поиска'
-  if (result.route === 'conflict') return 'Расходящиеся источники'
-  if (result.answer?.status === 'ok') return 'Рекомендации ИИ'
-  return 'Подходящие варианты из каталога'
+  if ((result.answer?.recommendations.length ?? 0) > 0) return 'Рекомендации ИИ'
+  if (result.route === 'fallback') return 'Подходящие варианты из каталога'
+  return 'Варианты из материалов'
 }
 
 function VariantCardView({ card }: { card: VariantCard }) {
@@ -128,17 +124,29 @@ function AssistantBubble({ message, loading, onSend }: { message: ChatMessage; l
   const follow = useMemo(() => (result ? followUps(result.query, cards) : []), [result, cards])
   const answer = result?.answer
   const badge = result ? routeBadge(result) : null
+  const navigation = result?.navigation ?? []
+  const navigationHrefs = new Set(navigation.map(item => item.href))
+  const actions = (result?.actions ?? []).filter(action => !navigationHrefs.has(action.href))
   const statusLabel = answer && answer.status !== 'ok' && answer.status !== 'fallback' ? STATUS_LABEL[answer.status] : null
   const notes = (result?.search.notes ?? []).filter(note => {
     const probe = note.slice(0, 32).toLowerCase()
     return probe.length > 0 && !(answer?.summary ?? '').toLowerCase().includes(probe)
   })
   const suggestions = result?.search.suggestions ?? []
-  const actions = result?.actions ?? []
-  const verified = Boolean(result && result.route === 'generated' && answer?.status === 'ok' && !answer.fallback)
+  const verified = Boolean(
+    result
+    && result.route === 'generated'
+    && answer?.status === 'ok'
+    && !answer.fallback
+    && (answer.sourceIds.length > 0 || answer.recommendations.length > 0),
+  )
 
   return (
-    <div className={`search-chat-row is-assistant${result?.route === 'fallback' ? ' is-fallback' : ''}`} data-route={result?.route ?? 'none'}>
+    <div
+      className={`search-chat-row is-assistant${result?.route === 'fallback' ? ' is-fallback' : ''}`}
+      data-route={result?.route ?? 'none'}
+      data-intent={result?.intent ?? 'none'}
+    >
       <div className="search-chat-avatar" aria-hidden="true"><Sparkles size={14} /></div>
       <div className="search-chat-bubble is-assistant">
         {result && (
@@ -161,6 +169,25 @@ function AssistantBubble({ message, loading, onSend }: { message: ChatMessage; l
           </div>
         )}
 
+        {navigation.length > 0 && (
+          <div className="search-chat-section search-chat-nav">
+            <p className="search-chat-section-label">Куда перейти</p>
+            <ul className="search-chat-nav-list">
+              {navigation.map(item => (
+                <li key={item.id} className="search-chat-nav-item">
+                  <Link className="search-chat-nav-link" to={item.href} aria-label={`Перейти: ${item.label}`}>
+                    <span className="search-chat-nav-copy">
+                      <strong className="search-chat-nav-label">{item.label}</strong>
+                      <small className="search-chat-nav-desc">{item.description}</small>
+                    </span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {result && cards.length > 0 && (
           <div className="search-chat-section">
             <p className="search-chat-section-label">{cardsLabel(result)}</p>
@@ -168,20 +195,6 @@ function AssistantBubble({ message, loading, onSend }: { message: ChatMessage; l
               {cards.map(card => <VariantCardView key={card.id} card={card} />)}
             </ul>
           </div>
-        )}
-
-        {result?.route === 'fallback' && (
-          <p className="search-chat-note is-warn">
-            <AlertTriangle size={14} aria-hidden="true" />
-            Модель не дала проверенного ответа, поэтому показана исходная выдача поиска. Условия поиска не ослаблены.
-          </p>
-        )}
-
-        {answer?.status === 'out_of_scope' && (
-          <p className="search-chat-note">
-            <Info size={14} aria-hidden="true" />
-            Помощник отвечает только по публичным материалам dequantLabs о выборе, сравнении и локальном запуске ИИ.
-          </p>
         )}
 
         {links.length > 0 && (
@@ -537,7 +550,7 @@ export function SearchChat({ open, messages, loading, error, status, onSend, onR
             </Link>
           </div>
           <p className="search-chat-foot-note">
-            ИИ отвечает по материалам dequantLabs; цены и характеристики проверяйте в карточках. Enter — отправить, Shift+Enter — перенос строки.
+            ИИ отвечает по материалам dequantLabs и может ошибаться; цены и характеристики проверяйте в карточках. Переход — только по вашему клику. Enter — отправить, Shift+Enter — перенос строки.
           </p>
         </div>
       </section>

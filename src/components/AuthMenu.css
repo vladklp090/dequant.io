@@ -108,9 +108,8 @@
   padding: 6px 10px 4px;
   font-family: 'PT Sans', sans-serif;
   font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted-ink);
+  letter-spacing: .02em;
+color: var(--muted-ink);
 }
 
 .auth-menu-item {

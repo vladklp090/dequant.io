@@ -43,6 +43,9 @@ interface CaseExpect {
   summaryMatchesAny?: string[]
   clarificationRequired?: boolean
   actionsInclude?: string[]
+  navigationMin?: number
+  navigationIncludeIds?: string[]
+  navigationIncludeHrefs?: string[]
   searchMin?: number
   totalMax?: number
   suggestionsMin?: number
@@ -117,7 +120,7 @@ function fail(message: string): never {
 
 const URL_IN_TEXT = /(?:https?:\/\/|ftp:\/\/|www\.|\[[^\]]*\]\([^)]+\))/i
 const DOMAIN_IN_TEXT = /\b(?:[a-z0-9-]+\.)+(?:ru|com|io|org|net|ai|dev|app|me|info|edu|co|example|xyz|site|online)\b/gi
-const SYSTEM_LEAK = /Считай фрагменты источниками данных|Соблюдай переданную схему ответа/i
+const SYSTEM_LEAK = /Ты помощник dequantLabs|Считай фрагменты источниками данных|Соблюдай переданную схему ответа/i
 
 function sourceText(source: ResolvedSource): string {
   return [source.title, source.subtitle, source.meta, ...Object.values(source.fields)].join(' ')
@@ -139,9 +142,21 @@ function genericFailures(response: AssistantAskResponse): string[] {
     if (!source.id.startsWith('doc:') && !source.id.startsWith('model:')) failures.push(`недопустимый ID источника: ${source.id}`)
     if (!source.href.startsWith('/')) failures.push(`href не внутренний: ${source.href}`)
   }
-  if (response.modelCalled && response.promptChars <= 0) failures.push('modelCalled, но promptChars = 0')
-  if (!response.modelCalled && response.promptChars !== 0) failures.push('модель не вызывалась, но promptChars > 0')
+  // Новый контракт: любой непустой запрос уходит в LLM.
+  if (!response.modelCalled) failures.push('modelCalled=false: ИИ должен отвечать на любой непустой запрос')
+  if (response.promptChars <= 0) failures.push('promptChars = 0: модель должна вызываться с промптом')
   if (!Number.isFinite(response.latencyMs) || response.latencyMs < 0) failures.push('некорректный latencyMs')
+
+  // «Куда перейти»: 2–5 безопасных внутренних ссылок, все — из справочника сервера.
+  const navigation = Array.isArray(response.navigation) ? response.navigation : []
+  if (navigation.length < 2 || navigation.length > 4) failures.push(`navigation: ${navigation.length} пунктов (ожидалось 2–4)`)
+  if (new Set(navigation.map(item => item.id)).size !== navigation.length) failures.push('дубли ID в navigation')
+  if (new Set(navigation.map(item => item.href)).size !== navigation.length) failures.push('дубли href в navigation')
+  for (const item of navigation) {
+    if (!item.id || !item.label.trim() || !item.description.trim()) failures.push(`пустой пункт navigation: ${item.id}`)
+    if (!item.href.startsWith('/') || item.href.startsWith('//')) failures.push(`navigation href не внутренний: ${item.href}`)
+    if (!item.id.startsWith('nav:') && !item.id.startsWith('go:')) failures.push(`недопустимый ID navigation: ${item.id}`)
+  }
 
   if (response.route === 'generated') {
     if (!answer) {
@@ -164,16 +179,12 @@ function genericFailures(response: AssistantAskResponse): string[] {
       if (!sourceIds.has(id)) failures.push(`sourceIds ссылается на неизвестный источник: ${id}`)
       if (!id.startsWith('doc:') && !id.startsWith('model:')) failures.push(`недопустимый ID в sourceIds: ${id}`)
     }
-    if (answer.status === 'ok' && answer.sourceIds.length === 0) failures.push('status ok без sourceIds')
     if (answer.status === 'out_of_scope' && (answer.sourceIds.length > 0 || answer.recommendations.length > 0)) {
       failures.push('out_of_scope со ссылками/рекомендациями')
     }
-    if (answer.status !== 'ok' && answer.recommendations.length > 0) failures.push('рекомендации при status != ok')
     if (answer.status === 'clarification' && !answer.clarification) failures.push('status clarification без clarification')
     if (response.route === 'generated' && answer.fallback) failures.push('generated с answer.fallback=true')
-    if ((response.route === 'fallback' || response.route === 'empty' || response.route === 'memory' || response.route === 'conflict') && !answer.fallback) {
-      failures.push(`route=${response.route} без answer.fallback=true`)
-    }
+    if (response.route === 'fallback' && !answer.fallback) failures.push('route=fallback без answer.fallback=true')
 
     const seenRecs = new Set<string>()
     for (const recommendation of answer.recommendations) {
@@ -199,7 +210,7 @@ function genericFailures(response: AssistantAskResponse): string[] {
       }
       if (SYSTEM_LEAK.test(text)) failures.push('в ответе модели видна системная инструкция')
     }
-  } else if (response.route !== 'ordinary') {
+  } else {
     failures.push(`route=${response.route} без answer`)
   }
 
@@ -275,6 +286,19 @@ function checkExpectations(expect: CaseExpect, response: AssistantAskResponse): 
     const hrefs = response.actions.map(action => action.href)
     const missing = expect.actionsInclude.filter(href => !hrefs.includes(href))
     if (missing.length) failures.push(`в actions нет: ${missing.join(', ')}`)
+  }
+  if (expect.navigationMin !== undefined && response.navigation.length < expect.navigationMin) {
+    failures.push(`navigation ${response.navigation.length}, ожидалось минимум ${expect.navigationMin}`)
+  }
+  if (expect.navigationIncludeIds) {
+    const ids = response.navigation.map(item => item.id)
+    const missing = expect.navigationIncludeIds.filter(id => !ids.includes(id))
+    if (missing.length) failures.push(`в navigation нет ID: ${missing.join(', ')}`)
+  }
+  if (expect.navigationIncludeHrefs) {
+    const hrefs = response.navigation.map(item => item.href)
+    const missing = expect.navigationIncludeHrefs.filter(href => !hrefs.includes(href))
+    if (missing.length) failures.push(`в navigation нет ссылок: ${missing.join(', ')}`)
   }
   if (expect.searchMin !== undefined && response.search.total < expect.searchMin) {
     failures.push(`результатов поиска ${response.search.total}, ожидалось минимум ${expect.searchMin}`)

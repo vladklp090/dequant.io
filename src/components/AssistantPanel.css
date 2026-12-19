@@ -44,8 +44,7 @@
   margin: 0;
   color: var(--body-ink);
   font: 700 11px 'PT Sans', sans-serif;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  letter-spacing: .01em;
 }
 
 .assistant-eyebrow > svg {
@@ -74,6 +73,7 @@
 .assistant-dismiss:focus-visible,
 .assistant-retry:focus-visible,
 .assistant-action:focus-visible,
+.assistant-nav-link:focus-visible,
 .assistant-source:focus-visible {
   outline: 2px solid var(--coral-ink);
   outline-offset: 2px;
@@ -178,9 +178,62 @@
 .assistant-section-label {
   margin: 0 0 8px;
   color: var(--muted-ink);
-  font: 600 10px 'PT Sans', sans-serif;
-  letter-spacing: .09em;
-  text-transform: uppercase;
+  font: 600 11px 'PT Sans', sans-serif;
+  letter-spacing: .01em;
+}
+
+/* «Куда перейти»: варианты перехода от ИИ (до карточек и источников). */
+.assistant-nav-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assistant-nav-link {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  height: 100%;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in oklab, var(--coral-ink) 36%, var(--grid));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--coral) 8%, var(--surface));
+  color: var(--ink);
+  transition: border-color .16s ease-out, background-color .16s ease-out;
+}
+
+.assistant-nav-link:hover {
+  border-color: var(--coral-ink);
+  background: color-mix(in oklab, var(--coral) 16%, var(--surface));
+}
+
+.assistant-nav-link > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--coral-ink);
+}
+
+.assistant-nav-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.assistant-nav-copy strong {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.assistant-nav-copy small {
+  color: var(--body-ink);
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 
 .assistant-recommendations,
@@ -223,13 +276,12 @@
   display: block;
   margin-bottom: 2px;
   color: var(--muted-ink);
-  font: 600 10px 'PT Sans', sans-serif;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font: 600 11px 'PT Sans', sans-serif;
+  letter-spacing: .01em;
 }
 
 .assistant-label-warn {
-  color: color-mix(in oklab, var(--yellow) 62%, var(--ink));
+  color: color-mix(in oklab, var(--coral-ink) 70%, var(--ink));
 }
 
 .assistant-source {
@@ -300,9 +352,8 @@
 .assistant-facts dt {
   margin: 0;
   color: var(--muted-ink);
-  font: 600 9px 'PT Sans', sans-serif;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font: 600 10px 'PT Sans', sans-serif;
+  letter-spacing: .01em;
 }
 
 .assistant-facts dd {
