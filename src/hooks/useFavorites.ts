@@ -9,7 +9,7 @@ import {
 } from '../lib/authClient'
 
 /**
- * Избранное dequant.io (§7).
+ * Избранное dequantLabs (§7).
  *
  * Гости работают ровно как раньше: список хранится в localStorage
  * (`dequant-favorites`) и не требует сервера. При активной сессии локальный

@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import type { ServerEnv } from '../config.ts'
 
 /**
- * Слой SQLite для dequant.io (§7): открытие БД, версионированные миграции,
+ * Слой SQLite для dequantLabs (§7): открытие БД, версионированные миграции,
  * защита от автоматических миграций в production.
  *
  * Используется встроенный `node:sqlite` (Node 22.14+ / 26), без внешних зависимостей.

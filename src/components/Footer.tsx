@@ -6,7 +6,10 @@ export function Footer() {
     <footer className="site-footer">
       <div className="footer-main">
         <div>
-          <Link className="footer-brand" to="/">dequant<span>.io</span></Link>
+          <Link className="footer-brand" to="/">
+            <img src="/brand/dequantlabs-tile.png" alt="" width="32" height="32" decoding="async" />
+            dequant<span>Labs</span>
+          </Link>
           <p>Независимый справочник моделей, локальных инструментов и понятных инженерных практик. Проверяйте условия и источники перед покупкой.</p>
         </div>
         <nav aria-label="Разделы сайта">

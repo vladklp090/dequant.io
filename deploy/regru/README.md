@@ -52,7 +52,7 @@ npm run build   # VITE_SITE_URL=https://dequantlabs.ru из .env; VITE_API_BASE 
    `X-Forwarded-Proto` (SSL терминируется на nginx, `%{HTTPS}` в Apache всегда off).
 
 **Статус в этой среде (19.12.2026):** выложено в
-`/var/www/u3773497/data/www/dequantlabs.ru` (589 файлов), Let's Encrypt для
+`/var/www/u3773497/data/www/dequantlabs.ru` (592 файла, сборка 0.5.0), Let's Encrypt для
 `dequantlabs.ru`/`www` выпущен, HTTPS работает, `www` открывается, HTTP→HTTPS 301.
 
 ## Проверка после выкладки
@@ -70,6 +70,11 @@ npm run build   # VITE_SITE_URL=https://dequantlabs.ru из .env; VITE_API_BASE 
   `/api/*` вернёт 502/504, помощник покажет fallback, справочный калькулятор
   посчитает в браузере.
 - PHP-прокси не кэширует ответы API (это динамика); статика кэшируется Apache.
+- PHP-прокси добавляет ~0.6–1.1 с к каждому API-вызову (Funnel + TLS). Проверка
+  статуса помощника в клиенте ждёт до 5 с и один раз повторяет запрос — иначе
+  первый холодный ответ ошибочно считался выключенным; автозапуск чата — через
+  1.5 с после ввода, ответ Qwen обычно 3–6 с. Учитывайте это при изменении
+  таймаутов в `src/lib/assistantClient.ts` и `SmartSearch.tsx`.
 - Если хостинг ограничивает `max_execution_time` (например, 30 с), долгие
   запросы Magnitude (`models show` для некоторых моделей ~65 с) могут
   обрываться; `api-proxy.php` вызывает `set_time_limit`, но лимит хостинга

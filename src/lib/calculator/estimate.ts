@@ -73,7 +73,7 @@ const ENGINE_SOURCE: CalculatorSourceInfo = {
   engine: 'dequant-reference',
   label: DEQUANT_REFERENCE_LABEL,
   description:
-    'Справочная оценка dequant.io по архитектуре модели (config.json Hugging Face) и введённому оборудованию: веса, KV-кэш, накладные расходы, пик загрузки и размещение по доменам памяти.',
+    'Справочная оценка dequantLabs по архитектуре модели (config.json Hugging Face) и введённому оборудованию: веса, KV-кэш, накладные расходы, пик загрузки и размещение по доменам памяти.',
   method: [
     'Веса = параметры модели × средние биты на параметр / 8 (для квантований — оценка).',
     'KV-кэш = 2 × KV-головки × head_dim × 2 байта (FP16) × токены; sliding-слои ограничены окном.',

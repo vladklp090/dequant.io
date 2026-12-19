@@ -5,7 +5,7 @@ import type { Repositories } from '../db/repositories.ts'
 import type { RequestContext } from '../lib/router.ts'
 
 /**
- * Сессии dequant.io: случайный opaque-токен в HttpOnly/SameSite=Lax cookie,
+ * Сессии dequantLabs: случайный opaque-токен в HttpOnly/SameSite=Lax cookie,
  * в БД — только sha256-хэш. Ротация при входе: старый токен удаляется,
  * выдаётся новый. TTL берётся из config.auth.sessionTtlHours.
  */

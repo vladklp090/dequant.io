@@ -158,7 +158,9 @@ export function limitWords(text: string, max: number): string {
 const URL_SCHEME = /(?:https?:\/\/|ftp:\/\/|www\.|javascript:)/i
 const MARKDOWN_LINK = /\[[^\]]*\]\([^)]+\)/
 const DOMAIN_LIKE = /\b(?:[a-z0-9-]+\.)+(?:ru|com|io|org|net|ai|dev|app|me|info|edu|co|example|xyz|site|online)\b(?:\/[^\s)]*)?/gi
-const ALLOWED_DOMAIN = 'dequant.io'
+// Домены самого сайта: их можно называть в ответе без риска «выдуманной ссылки».
+// dequant.io оставлен для обратной совместимости старых записей/ответов.
+const ALLOWED_DOMAINS = new Set(['dequantlabs.ru', 'dequant.io'])
 
 export interface FoundUrl {
   token: string
@@ -169,7 +171,8 @@ export interface FoundUrl {
 /**
  * Ищет URL/ссылки/домены в тексте модели. Явные ссылки (схема, www, markdown)
  * запрещены всегда. Домен без схемы допустим, только если он уже встречается в
- * переданных записях сайта (например, «Cloud.ru» в поле цены) или это dequant.io.
+ * переданных записях сайта (например, «Cloud.ru» в поле цены) или это домен
+ * самого сайта (dequantlabs.ru / dequant.io).
  */
 export function findUrls(value: string): FoundUrl[] {
   const found: FoundUrl[] = []
@@ -177,7 +180,7 @@ export function findUrls(value: string): FoundUrl[] {
   if (MARKDOWN_LINK.test(value)) found.push({ token: 'markdown-link', hard: true })
   for (const match of value.matchAll(DOMAIN_LIKE)) {
     const token = match[0].replace(/[.,;:!?)]+$/, '')
-    if (token.toLowerCase() === ALLOWED_DOMAIN) continue
+    if (ALLOWED_DOMAINS.has(token.toLowerCase())) continue
     found.push({ token, hard: false })
   }
   return found

@@ -1,5 +1,5 @@
 /**
- * Контракт API помощника dequant.io и общие эвристики для сервера и клиента.
+ * Контракт API помощника dequantLabs и общие эвристики для сервера и клиента.
  *
  * Файл намеренно не зависит от React/DOM/Node: его импортируют и серверный
  * адаптер (server/assistant/**), и клиент (SmartSearch/AssistantPanel).
@@ -126,9 +126,28 @@ export interface AssistantAction {
   href: string
 }
 
+/**
+ * Реплика истории чата для многоходового диалога. Клиент присылает последние
+ * 2–4 сообщения; сервер проверяет их так же строго, как и вопрос, и передаёт
+ * модели только как контекст (факты и ID по-прежнему берутся из фрагментов).
+ */
+export interface AssistantHistoryMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+/** Максимум сообщений истории в одном запросе (2 пары «вопрос — ответ»). */
+export const ASSISTANT_HISTORY_MAX_MESSAGES = 4
+/** Максимум символов в одной реплике истории. */
+export const ASSISTANT_HISTORY_MAX_CONTENT_CHARS = 600
+/** Максимум символов во всей истории запроса. */
+export const ASSISTANT_HISTORY_MAX_TOTAL_CHARS = 2000
+
 export interface AssistantAskRequest {
   query: string
   ignored?: SearchFilterKey[]
+  /** Последние реплики диалога (необязательно). */
+  history?: AssistantHistoryMessage[]
 }
 
 /** POST /api/assistant/ask → 200. */
@@ -214,7 +233,7 @@ export function isMemoryQuestion(value: string, filters?: { vram?: number }): bo
 
 const DOMAIN_SIGNAL = /(?:модел[а-я]*|нейросет[а-я]*|нейронн[а-я]*|искусственн[а-я]*\s+интеллект|(?<![а-яa-z])ии(?![а-яa-z])|llm|gpt|qwen|deepseek|claude|gemini|llama|mistral|giga|kimi|grok|minimax|kandinsky|agent|агент[а-я]*|код[а-я]*|программ[а-я]*|разработ[а-я]*|изображен[а-я]*|картин[а-я]*|фото|видео|ролик[а-я]*|речь|речи|аудио|транскриб[а-я]*|расшифр[а-я]*|диариз[а-я]*|голос[а-я]*|озвуч[а-я]*|tts|asr|ocr|текст[а-я]*|документ[а-я]*|rag|эмбедд[а-я]*|векторн[а-я]*|локальн[а-я]*|офлайн|vram|видеопамят[а-я]*|памят[а-я]*|квант[а-я]*|токен[а-я]*|контекст[а-я]*|бенчмарк[а-я]*|датасет[а-я]*|инструмент[а-я]*|запуск[а-я]*|оборудован[а-я]*|видеокарт[а-я]*|gpu|cpu|ram|3d|comfyui|ollama|lm studio|llama cpp|fine.?tun|дообуч[а-я]*|lora|mcp|api|промпт[а-я]*|инференс|checkpoint|safetensors|gguf|хостинг|подписк[а-я]*|тариф[а-я]*|open[- ]?weights?|open[- ]?source|опенсорс|вес(?:а|ов|ам|ами|ах|у)?(?![а-я])|weights?|kv|кэш[а-я]*)/i
 
-/** Есть ли в запросе признаки тематики dequant.io (ИИ, модели, запуск, задачи). */
+/** Есть ли в запросе признаки тематики dequantLabs (ИИ, модели, запуск, задачи). */
 export function hasDomainSignal(value: string): boolean {
   return DOMAIN_SIGNAL.test(normalize(value))
 }

@@ -20,7 +20,7 @@ export interface CreateAppOptions {
   auth?: AuthModule | null
 }
 
-export const APP_VERSION = '0.4.0'
+export const APP_VERSION = '0.5.0'
 
 /**
  * Минимальные ответы, если модуль авторизации не удалось инициализировать
@@ -105,7 +105,7 @@ export function createApp(options: CreateAppOptions): App {
       siteUrl: config.siteUrl,
       calculator: {
         engine: 'dequant-reference',
-        label: 'dequant-reference — справочная оценка dequant.io (не Magnitude)',
+        label: 'dequant-reference — справочная оценка dequantLabs (не Magnitude)',
         magnitude: {
           commit: config.calculator.magnitudeCommit,
           license: config.calculator.magnitudeLicense,

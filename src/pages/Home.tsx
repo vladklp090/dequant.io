@@ -47,14 +47,16 @@ export default function Home() {
     </section>
 
     <section className="landing-shell landing-section landing-local" aria-labelledby="landing-local">
+      <div className="landing-section-head">
+        <h2 id="landing-local">Проверьте память и формат до скачивания</h2>
+        <Link className="landing-inline" to="/calculator"><Gauge size={18} aria-hidden="true" /> Локальный калькулятор <ArrowRight size={16} aria-hidden="true" /></Link>
+      </div>
       <div className="landing-local-card">
         <div>
-          <p className="kicker">Локальный запуск</p>
-          <h2 id="landing-local">Проверьте память и формат до скачивания</h2>
+          <p className="kicker">Перед скачиванием</p>
           <p>Требования к памяти, квантование и форматы GGUF или safetensors — до выбора программы запуска.</p>
         </div>
         <div className="landing-local-links">
-          <Link className="landing-inline" to="/calculator"><Gauge size={18} aria-hidden="true" /> Локальный калькулятор <ArrowRight size={16} aria-hidden="true" /></Link>
           <Link className="landing-inline" to="/learn/local"><HardDrive size={18} aria-hidden="true" /> Локальный запуск <ArrowRight size={16} aria-hidden="true" /></Link>
           <Link className="landing-inline" to="/learn/articles/local-model-formats">Форматы локальных моделей <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
@@ -62,20 +64,22 @@ export default function Home() {
     </section>
 
     <section className="landing-shell landing-section landing-ranking" aria-labelledby="landing-ranking">
-      <div>
+      <div className="landing-section-head">
         <h2 id="landing-ranking">Редакционный рейтинг</h2>
-        <p>Три модели с наивысшим баллом при стандартных весах. В каталоге можно задать свои приоритеты.</p>
         <Link className="landing-inline" to="/models#editorial-models">Настроить рейтинг <ArrowRight size={17} aria-hidden="true" /></Link>
       </div>
-      <ol className="landing-leader-list">
-        {leaders.map(({ model, score }) => <li key={model.id}>
-          <Link to={`/models?model=${encodeURIComponent(model.id)}`}>
-            <ModelLogo model={model} />
-            <span><small>{model.company}</small><strong>{model.name}</strong></span>
-            <b aria-label={`Редакционный балл ${score} из 100`}>{score}<small> / 100</small></b>
-          </Link>
-        </li>)}
-      </ol>
+      <div className="landing-ranking-body">
+        <p>Три модели с наивысшим баллом при стандартных весах. В каталоге можно задать свои приоритеты.</p>
+        <ol className="landing-leader-list">
+          {leaders.map(({ model, score }) => <li key={model.id}>
+            <Link to={`/models?model=${encodeURIComponent(model.id)}`}>
+              <ModelLogo model={model} />
+              <span><small>{model.company}</small><strong>{model.name}</strong></span>
+              <b aria-label={`Редакционный балл ${score} из 100`}>{score}<small> / 100</small></b>
+            </Link>
+          </li>)}
+        </ol>
+      </div>
     </section>
 
     <section className="landing-shell landing-section" aria-labelledby="landing-guides">

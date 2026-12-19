@@ -1,4 +1,4 @@
-# Индивидуальные превью dequant.io
+# Индивидуальные превью dequantLabs
 
 Статические страницы для мессенджеров и поисковиков: у каждой модели и статьи есть
 реальный URL с собственными `title`/`description`/Open Graph/Twitter Card и картинкой
@@ -25,7 +25,7 @@ node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/ge
 учитывается в canonical, редиректе (`/dequant/#/...`), `og:image` и sitemap.
 
 Для dequantlabs.ru сборка должна идти с `VITE_SITE_URL=https://dequantlabs.ru`, чтобы canonical
-в `dist/index.html` (Vite, дефолт `https://dequant.io`) и в preview-страницах совпадал.
+в `dist/index.html` (Vite, дефолт `https://dequantlabs.ru`) и в preview-страницах совпадал.
 
 Что пишется в `dist/`:
 

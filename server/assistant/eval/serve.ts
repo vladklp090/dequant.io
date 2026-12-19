@@ -10,7 +10,7 @@ import { createDequantServer } from '../../index.ts'
  *   npm run assistant:serve
  *   node --disable-warning=ExperimentalWarning --experimental-strip-types server/assistant/eval/serve.ts
  *
- * Поднимает обычный сервер dequant.io (API + dist) с ASSISTANT_ENABLED=1 и
+ * Поднимает обычный сервер dequantLabs (API + dist) с ASSISTANT_ENABLED=1 и
  * ASSISTANT_PROVIDER=stub. Порт по умолчанию 3031 (переопределяется PORT).
  * Stub запрещён в production: при NODE_ENV=production скрипт откажется стартовать.
  * Ответы помечаются provider:'stub' / «Тестовый провайдер» в интерфейсе.
@@ -41,7 +41,7 @@ async function main(): Promise<void> {
 
   const address = `http://${config.host === '0.0.0.0' ? 'localhost' : config.host}:${config.port}`
   const indexFile = join(config.distDir, 'index.html')
-  console.log(`dequant.io assistant demo: ${address}`)
+  console.log(`dequantLabs assistant demo: ${address}`)
   console.log(`  помощник: ${config.assistant.enabled ? `${config.assistant.provider}${config.assistant.provider === 'stub' ? ' (тестовый провайдер, без настоящей модели)' : ''}` : 'выключен'} / ${config.assistant.model}`)
   console.log(`  статика: ${config.distDir}${existsSync(indexFile) ? '' : ' (ВНИМАНИЕ: dist/index.html не найден — выполните npm run build)'}`)
   console.log(`  пример: ${address}/#/?q=${encodeURIComponent('Какая модель лучше для кода и агентов?')}`)

@@ -1,17 +1,22 @@
-# Отчёт о браузерной E2E-проверке dequant.io (§8/§10 + калькулятор §5)
+# Отчёт о браузерной E2E-проверке dequantLabs (§8/§10 + калькулятор §5)
 
-> **Обновление 0.4.0 (19.12.2026).** После добавления настоящего калькулятора
-> Magnitude, локальной Qwen3.5 4B, превью моделей, шрифта JetBrains Mono,
-> переливания кнопок и оптимизаций производительности итоговые прогоны:
-> `npm test` — **198/198**; `npm run test:e2e` — **573/573**, 0 fail
-> (home 48, search 70, catalog 85, card 56, compare 110, journey 51,
-> responsive 56, calculator 97; 53 PNG); `npm run test:e2e:server` — **20/20**
-> (fake OIDC, избранное, вкладка Magnitude + справочный расчёт через API,
-> помощник на stub); `previews-check` — **50/50**; `lint` — 0;
-> `assistant:eval` — 16/16 (stub) + живой Qwen3.5 4B через Magnitude
-> (`modelCalled=true`, `route=generated`, 2.2–4.4 с).
-> Сборка: `dist/assets/index-Dh76EOEO.js` / `index--8A7iOux.css`;
-> 510 preview-страниц, sitemap 511 URL, 26 OG-картинок.
+> **Обновление 0.5.0 (19.12.2026).** Поиск переделан в чат с ИИ (печатающийся
+> плейсхолдер, подсказки при вводе, автозапуск через 1.5 с, отдельное чат-окно с
+> вариантами/историей/429-Retry), интерфейс масштабируется на 90%, заголовки
+> разделов выровнены, справа в hero — 6 парящих 3D-логотипов, бренд —
+> **dequantLabs**, новый логотип и шрифт **PT Sans Bold 700**. Итоговые прогоны:
+> `npm test` — **202/202**; `npm run test:e2e` — **577/577**, 0 fail
+> (home 48, search 74, catalog 85, card 56, compare 110, journey 51,
+> responsive 56, calculator 97); `node scripts/e2e/run.mjs --only=search
+> --server=app` (живой Qwen, 2 вызова) — **112/112**, 50–57 с, 16 PNG;
+> `npm run test:e2e:server` — **20/20** (помощник в новом чат-окне);
+> `previews-check` — **50/50**; `lint` — 0; `build` — успешно.
+> Сборка: `dist/assets/index-BRsZgVcr.js` / `index-DOx__AVF.css`;
+> 510 preview-страниц, sitemap 511 URL, 26 OG-картинок (перегенерированы).
+> Живой деплой: 592 файла, `https://dequantlabs.ru` — 11/11 десктоп + 5/5
+> мобильных проверок (чат 390×844, follow-up с историей, preview, Magnitude).
+> Предыдущий прогон 0.4.0: `npm test` 198/198, e2e 573/573, сборка
+> `index-Dh76EOEO.js` / `index--8A7iOux.css`.
 > Основной домен — **https://dequantlabs.ru** (хостинг reg.ru: статика + PHP-прокси
 > `/api/*` на Tailscale Funnel); kubim.ru больше не используется. Сайт развёрнут
 > и проверен вживую: HTTPS Let's Encrypt, HTTP→HTTPS, preview-редиректы, каталог,

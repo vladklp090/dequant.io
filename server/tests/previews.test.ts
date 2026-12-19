@@ -53,7 +53,7 @@ let dataOnlineBefore = ''
 function writeBaseDist(root: string): void {
   mkdirSync(join(root, 'data'), { recursive: true })
   mkdirSync(join(root, 'assets'), { recursive: true })
-  writeFileSync(join(root, 'index.html'), '<!doctype html><html lang="ru"><head><title>dequant.io — подбор и сравнение нейросетей</title></head><body><div id="root"></div></body></html>', 'utf8')
+  writeFileSync(join(root, 'index.html'), '<!doctype html><html lang="ru"><head><title>dequantLabs — подбор и сравнение нейросетей</title></head><body><div id="root"></div></body></html>', 'utf8')
   writeFileSync(join(root, 'assets', 'app-test.js'), 'console.log("spa")', 'utf8')
   for (const name of ['models.json', 'online-models.json']) {
     copyFileSync(join(APP_ROOT, 'public', 'data', name), join(root, 'data', name))
@@ -303,12 +303,12 @@ test('редакционная модель /models/openai-astra/: title, descri
   const html = readFileSync(page.outputFile, 'utf8')
   assert.equal(page.kind, 'editorial')
   assert.equal(page.canonicalUrl, 'https://dequantlabs.ru/models/openai-astra/')
-  assert.equal(titleOf(html), 'GPT-6.2 Astra — dequant.io')
-  assert.equal(metaContent(html, 'og:title'), 'GPT-6.2 Astra — dequant.io')
-  assert.equal(metaContent(html, 'twitter:title'), 'GPT-6.2 Astra — dequant.io')
+  assert.equal(titleOf(html), 'GPT-6.2 Astra — dequantLabs')
+  assert.equal(metaContent(html, 'og:title'), 'GPT-6.2 Astra — dequantLabs')
+  assert.equal(metaContent(html, 'twitter:title'), 'GPT-6.2 Astra — dequantLabs')
   assert.equal(metaContent(html, 'og:type'), 'website')
   assert.equal(metaContent(html, 'og:locale'), 'ru_RU')
-  assert.equal(metaContent(html, 'og:site_name'), 'dequant.io')
+  assert.equal(metaContent(html, 'og:site_name'), 'dequantLabs')
   assert.equal(metaContent(html, 'twitter:card'), 'summary_large_image')
   assert.equal(canonicalOf(html), 'https://dequantlabs.ru/models/openai-astra/')
   assert.equal(metaContent(html, 'og:url'), 'https://dequantlabs.ru/models/openai-astra/')
@@ -348,7 +348,7 @@ test('онлайн-модель: путь в нижнем регистре, за
   assert.equal(page.kind, 'online')
   assert.equal(page.id, 'moonshotai/Kimi-K3.1-Pro')
   assert.equal(page.canonicalUrl, 'https://dequantlabs.ru/models/online/moonshotai/kimi-k3.1-pro/')
-  assert.equal(titleOf(html), 'moonshotai/Kimi-K3.1-Pro — dequant.io')
+  assert.equal(titleOf(html), 'moonshotai/Kimi-K3.1-Pro — dequantLabs')
   assert.equal(
     metaContent(html, 'description'),
     'Онлайн-каталог Hugging Face: Языковые модели. Дата появления: 02.11.2026. Лицензия, требования к памяти и стоимость — Нет данных.',
@@ -358,7 +358,7 @@ test('онлайн-модель: путь в нижнем регистре, за
   assert.equal(metaContent(html, 'og:type'), 'website')
   assert.equal(metaContent(html, 'og:image'), OG_COVER, 'для онлайн-моделей используется общая og-cover.png')
   assert.equal(metaContent(html, 'twitter:image'), OG_COVER)
-  assert.equal(metaContent(html, 'og:image:alt'), 'dequant.io — подбор и сравнение нейросетей: каталог моделей, рейтинг, локальный запуск и база знаний')
+  assert.equal(metaContent(html, 'og:image:alt'), 'dequantLabs — подбор и сравнение нейросетей: каталог моделей, рейтинг, локальный запуск и база знаний')
   assert.equal(redirectOf(html), '/#/models?model=online:moonshotai/kimi-k3.1-pro')
   assert.match(html, /<noscript>[\s\S]*<a href="\/#\/models\?model=online:moonshotai\/kimi-k3\.1-pro">/)
 
@@ -380,7 +380,7 @@ test('статья /learn/articles/local-model-formats/: title, description, can
   const article = readArticle('local-model-formats')
   assert.equal(page.kind, 'article')
   assert.equal(page.canonicalUrl, 'https://dequantlabs.ru/learn/articles/local-model-formats/')
-  assert.equal(titleOf(html), `${article.shortTitle} — dequant.io`)
+  assert.equal(titleOf(html), `${article.shortTitle} — dequantLabs`)
   assert.equal(metaContent(html, 'og:type'), 'article')
   assert.equal(metaContent(html, 'description'), article.description)
   assert.equal(metaContent(html, 'og:description'), article.description)
@@ -401,7 +401,7 @@ test('все 510 страниц: title/description/canonical/OG/Twitter/реди
     const where = page.relativePath
 
     assert.equal(titleOf(html), page.title, where)
-    assert.equal(page.title, `${page.displayName} — dequant.io`, where)
+    assert.equal(page.title, `${page.displayName} — dequantLabs`, where)
     assert.equal(metaContent(html, 'og:title'), page.title, where)
     assert.equal(metaContent(html, 'twitter:title'), page.title, where)
     assert.equal(metaContent(html, 'description'), page.description, where)
@@ -412,7 +412,7 @@ test('все 510 страниц: title/description/canonical/OG/Twitter/реди
     assert.equal(metaContent(html, 'og:url'), page.canonicalUrl, where)
     assert.equal(metaContent(html, 'og:type'), page.kind === 'article' ? 'article' : 'website', where)
     assert.equal(metaContent(html, 'og:locale'), 'ru_RU', where)
-    assert.equal(metaContent(html, 'og:site_name'), 'dequant.io', where)
+    assert.equal(metaContent(html, 'og:site_name'), 'dequantLabs', where)
     assert.equal(metaContent(html, 'twitter:card'), 'summary_large_image', where)
     assert.equal(metaContent(html, 'og:image:width'), '1200', where)
     assert.equal(metaContent(html, 'og:image:height'), '630', where)
@@ -433,7 +433,7 @@ test('все 510 страниц: title/description/canonical/OG/Twitter/реди
 
     if (page.kind === 'editorial') {
       assert.equal(page.redirectTarget, `/#/models?model=${page.id}`, where)
-      assert.match(page.title, /^.+ — dequant\.io$/)
+  assert.match(page.title, /^.+ — dequantLabs$/)
     } else if (page.kind === 'online') {
       assert.equal(page.redirectTarget, `/#/models?model=online:${page.id.toLowerCase()}`, where)
       assert.equal(page.urlPath, `/models/online/${page.id.toLowerCase()}/`, where)
@@ -590,7 +590,7 @@ test('подпапка сайта: canonical, og:image, редирект, sitema
   assert.equal(editorial.canonicalUrl, 'https://example.org/dequant/models/openai-astra/')
   assert.equal(canonicalOf(editorialHtml), 'https://example.org/dequant/models/openai-astra/')
   assert.equal(metaContent(editorialHtml, 'og:image'), 'https://example.org/dequant/og-cover.png')
-  assert.equal(metaContent(editorialHtml, 'og:image:alt'), 'dequant.io — подбор и сравнение нейросетей: каталог моделей, рейтинг, локальный запуск и база знаний')
+  assert.equal(metaContent(editorialHtml, 'og:image:alt'), 'dequantLabs — подбор и сравнение нейросетей: каталог моделей, рейтинг, локальный запуск и база знаний')
   assert.equal(redirectOf(editorialHtml), '/dequant/#/models?model=openai-astra')
   assert.match(editorialHtml, /<noscript>[\s\S]*<a href="\/dequant\/#\/models\?model=openai-astra">/)
 
@@ -676,7 +676,7 @@ test('--no-images: все 510 страниц используют общую og-
     assert.equal(page.imageUrl, OG_COVER)
     assert.equal(metaContent(html, 'og:image'), OG_COVER)
     assert.equal(metaContent(html, 'twitter:image'), OG_COVER)
-    assert.equal(metaContent(html, 'og:image:alt'), 'dequant.io — подбор и сравнение нейросетей: каталог моделей, рейтинг, локальный запуск и база знаний')
+    assert.equal(metaContent(html, 'og:image:alt'), 'dequantLabs — подбор и сравнение нейросетей: каталог моделей, рейтинг, локальный запуск и база знаний')
   }
   // Даже с --no-images sitemap/robots/index.html на месте.
   assert.equal(existsSync(join(coverDist, 'sitemap.xml')), true)
@@ -710,7 +710,7 @@ test('недоступный Chrome: генератор не падает, 26 с
     assert.equal(metaContent(html, 'og:image'), OG_COVER, page.relativePath)
   }
   const editorial = pageByPath(fallback.pages, 'models/openai-astra/index.html')
-  assert.equal(readFileSync(editorial.outputFile, 'utf8').includes('<title>GPT-6.2 Astra — dequant.io</title>'), true)
+  assert.equal(readFileSync(editorial.outputFile, 'utf8').includes('<title>GPT-6.2 Astra — dequantLabs</title>'), true)
 })
 
 function findChromeForTest(): string | null {
@@ -738,7 +738,7 @@ test('headless Chrome: одна OG-карточка рендерится в PNG 
   const assets = loadOgCardAssets(APP_ROOT, { modelIds: ['openai-astra'] })
   const html = buildModelOgCardHtml(model, assets)
   assert.ok(html.includes('GPT-6.2 Astra'), 'карточка содержит название модели')
-  assert.ok(html.includes('dequant.io/models/openai-astra'), 'карточка содержит URL')
+    assert.ok(html.includes('dequantlabs.ru/models/openai-astra'), 'карточка содержит URL')
   const outputFile = join(tmpRoot, 'chrome-og', 'openai-astra.png')
   const rendered = await renderer.renderOgCards([{ kind: 'models', slug: 'openai-astra', html, outputFile }], { chromePath, log: noop })
   assert.equal(rendered.available, true, rendered.reason)
@@ -772,7 +772,7 @@ test('безопасность имён: id/slug с .., /, \\, % и верхни
   const badDist = join(badRoot, 'dist')
   mkdirSync(join(badDist, 'data'), { recursive: true })
   mkdirSync(join(badDist, 'assets'), { recursive: true })
-  writeFileSync(join(badDist, 'index.html'), '<!doctype html><html lang="ru"><head><title>dequant.io</title></head><body><div id="root"></div></body></html>', 'utf8')
+  writeFileSync(join(badDist, 'index.html'), '<!doctype html><html lang="ru"><head><title>dequantLabs</title></head><body><div id="root"></div></body></html>', 'utf8')
   writeFileSync(join(badDist, 'assets', 'app-test.js'), 'console.log("spa")', 'utf8')
   writeFileSync(join(badRoot, 'sentinel.txt'), 'do not touch', 'utf8')
   writeFileSync(join(badRoot, 'package.json'), '{"name":"outside"}', 'utf8')
@@ -840,7 +840,7 @@ test('безопасность имён: id/slug с .., /, \\, % и верхни
   // Верхний регистр в онлайн-id: путь в нижнем регистре, отображаемый id и редирект — исходные/канонические.
   const upper = pageByPath(bad.pages, 'models/online/upper/repo/index.html')
   assert.equal(upper.id, 'UPPER/Repo')
-  assert.equal(upper.title, 'UPPER/Repo — dequant.io')
+  assert.equal(upper.title, 'UPPER/Repo — dequantLabs')
   assert.equal(upper.redirectTarget, '/#/models?model=online:upper/repo')
   const good = pageByPath(bad.pages, 'models/online/good/repo/index.html')
   assert.equal(good.description.includes('Языковые модели, Код и агенты'), true)
@@ -1001,7 +1001,7 @@ test('статический сервер: preview HTML вместо SPA-fallbac
     assert.equal(editorial.headers.get('cache-control'), 'no-cache')
     const editorialHtml = await editorial.text()
     assert.equal(editorialHtml.includes('<div id="root">'), false)
-    assert.ok(editorialHtml.includes('GPT-6.2 Astra — dequant.io'))
+    assert.ok(editorialHtml.includes('GPT-6.2 Astra — dequantLabs'))
     assert.ok(editorialHtml.includes('location.replace("/#/models?model=openai-astra")'))
     assert.ok(editorialHtml.includes('og:title'))
 
@@ -1016,7 +1016,7 @@ test('статический сервер: preview HTML вместо SPA-fallbac
     assert.equal(online.status, 200)
     assert.equal(online.headers.get('cache-control'), 'no-cache')
     const onlineHtml = await online.text()
-    assert.ok(onlineHtml.includes('moonshotai/Kimi-K3.1-Pro — dequant.io'))
+    assert.ok(onlineHtml.includes('moonshotai/Kimi-K3.1-Pro — dequantLabs'))
     assert.ok(onlineHtml.includes('location.replace("/#/models?model=online:moonshotai/kimi-k3.1-pro")'))
     assert.equal(onlineHtml.includes('<div id="root">'), false)
 
@@ -1024,7 +1024,7 @@ test('статический сервер: preview HTML вместо SPA-fallbac
     assert.equal(article.status, 200)
     assert.equal(article.headers.get('cache-control'), 'no-cache')
     const articleHtml = await article.text()
-    assert.ok(articleHtml.includes('Форматы локальных моделей (GGUF, safetensors) — dequant.io'))
+    assert.ok(articleHtml.includes('Форматы локальных моделей (GGUF, safetensors) — dequantLabs'))
     assert.ok(articleHtml.includes('location.replace("/#/learn/articles/local-model-formats")'))
     assert.equal(articleHtml.includes('<div id="root">'), false)
 

@@ -12,7 +12,7 @@ import {
   COMPRESSION_THRESHOLD, getCompressedBuffer, isCompressibleExtension, negotiateEncoding, warmCompression,
 } from '../lib/compress.ts'
 
-const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>dequant.io — подбор и сравнение нейросетей</title></head><body><div id="root"></div><!-- ${'наполнитель '.repeat(160)} --></body></html>`
+const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>dequantLabs — подбор и сравнение нейросетей</title></head><body><div id="root"></div><!-- ${'наполнитель '.repeat(160)} --></body></html>`
 const js = `console.log("app");\nconst padding = "${'x'.repeat(4096)}";\n`
 const smallJs = 'console.log("tiny")'
 const onlineSnapshot = JSON.stringify({

@@ -11,7 +11,7 @@ import type { AssistantSearchResult, ResolvedSource, ResolvedSourceKind } from '
 import { formatDateRu, stemmedTokens } from './text.ts'
 
 /**
- * Индекс только публичных материалов dequant.io.
+ * Индекс только публичных материалов dequantLabs.
  *
  * Источники (и только они):
  *  - статьи базы знаний — src/data/articles.ts + связи src/data/knowledge.ts;

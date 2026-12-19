@@ -2,7 +2,7 @@ import { startFakeOidc, type FakeOidcIdentity } from '../auth/testing/fake-oidc.
 import { resolveEnv } from './cli.ts'
 
 /**
- * Локальный fake OIDC-провайдер для браузерной проверки входа dequant.io.
+ * Локальный fake OIDC-провайдер для браузерной проверки входа dequantLabs.
  * Только для локальной разработки/проверки: при NODE_ENV=production отказывается работать.
  *
  * Запуск:
@@ -55,7 +55,7 @@ async function main(): Promise<void> {
   console.log(`  пользователь:  ${identity.name} <${identity.email}> (sub=${identity.sub})`)
   console.log(`  redirect_uri:  <AUTH_BASE_URL>/api/auth/callback/fake`)
   console.log('')
-  console.log('Задайте серверу dequant.io (пример для http://localhost:3030):')
+  console.log('Задайте серверу dequantLabs (пример для http://localhost:3030):')
   console.log('  AUTH_BASE_URL=http://localhost:3030')
   console.log(`  OIDC_PROVIDERS=${JSON.stringify(providerConfig)}`)
   console.log('Важно: AUTH_BASE_URL должен совпадать с origin, по которому открыт сайт в браузере')

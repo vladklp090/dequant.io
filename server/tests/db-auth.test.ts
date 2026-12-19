@@ -1000,7 +1000,7 @@ describe('Вход выключен без провайдеров; production-п
     closeDatabase(openDatabase(readyPath, { env: 'test' }))
     const providersJson = JSON.stringify([{ id: 'fake', label: 'Fake', issuer: 'https://issuer.example', clientId: 'c', clientSecret: 's' }])
     const readyConfig = loadConfig(
-      { NODE_ENV: 'production', DEQUANT_DB_PATH: readyPath, OIDC_PROVIDERS: providersJson, AUTH_BASE_URL: 'https://dequant.io' },
+      { NODE_ENV: 'production', DEQUANT_DB_PATH: readyPath, OIDC_PROVIDERS: providersJson, AUTH_BASE_URL: 'https://dequantlabs.ru' },
       { cwd: APP_ROOT },
     )
     const readyAuth = createAuthModule(readyConfig)

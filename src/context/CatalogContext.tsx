@@ -81,7 +81,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       const response = await fetch(source, { cache: 'no-store' })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const payload: unknown = await response.json()
-      if (!validCatalog(payload)) throw new Error('Схема каталога не совпадает с dequant.io')
+      if (!validCatalog(payload)) throw new Error('Схема каталога не совпадает с dequantLabs')
       const next = Array.isArray(payload) ? payload : payload.models
       setModels(next)
       const checked = new Date().toISOString()

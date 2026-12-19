@@ -8,12 +8,14 @@ import type {
 import { apiUrl } from './apiBase.ts'
 
 /**
- * Клиент помощника dequant.io. Никаких фиктивных ответов: если сервер
+ * Клиент помощника dequantLabs. Никаких фиктивных ответов: если сервер
  * недоступен или помощник выключен, возвращаем null/ошибку, а интерфейс
  * продолжает работать в режиме обычного поиска.
  */
 
-export const ASSISTANT_STATUS_TIMEOUT_MS = 1500
+// Через PHP-прокси на хостинге один запрос идёт ~1 с (Funnel + TLS): 1.5 с
+// не хватало на первый холодный ответ, и помощник ошибочно считался выключенным.
+export const ASSISTANT_STATUS_TIMEOUT_MS = 5000
 export const ASSISTANT_ASK_TIMEOUT_MS = 35_000
 
 export class AssistantClientError extends Error {

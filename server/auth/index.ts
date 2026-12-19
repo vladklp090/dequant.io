@@ -7,7 +7,7 @@ import { createOidcClient, type OidcClient, type OidcClientOptions } from './oid
 import { registerAuthRoutes } from './routes.ts'
 
 /**
- * Модуль авторизации и личных данных dequant.io (§7).
+ * Модуль авторизации и личных данных dequantLabs (§7).
  *
  * Интеграция в server/app.ts:
  *   const auth = createAuthModule(config)

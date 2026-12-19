@@ -64,7 +64,7 @@ interface StubAnswer {
 function outOfScope(): StubAnswer {
   return {
     status: 'out_of_scope',
-    summary: 'Я помогаю только с выбором, сравнением и локальным запуском ИИ на dequant.io. Спросите о моделях, задачах или запуске — например, о подборе модели для кода.',
+    summary: 'Я помогаю только с выбором, сравнением и локальным запуском ИИ на dequantLabs. Спросите о моделях, задачах или запуске — например, о подборе модели для кода.',
     recommendations: [],
     sourceIds: [],
     clarification: null,

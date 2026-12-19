@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 
-const TITLE = 'dequant.io — подбор и сравнение нейросетей'
+const TITLE = 'dequantLabs — подбор и сравнение нейросетей'
 const DESCRIPTION = 'Подберите нейросеть под свою задачу, сравните модели и узнайте, какие из них можно запустить на вашем компьютере'
 
 function attr(html: string, pattern: RegExp): string | null {
@@ -18,14 +18,14 @@ test('index.html: title, description, canonical, Open Graph и Twitter Card бе
   assert.equal(attr(html, /<link rel="canonical" href="([^"]+)"/), '__SITE_URL__/')
   assert.equal(attr(html, /<meta property="og:type" content="([^"]+)"/), 'website')
   assert.equal(attr(html, /<meta property="og:locale" content="([^"]+)"/), 'ru_RU')
-  assert.equal(attr(html, /<meta property="og:site_name" content="([^"]+)"/), 'dequant.io')
+  assert.equal(attr(html, /<meta property="og:site_name" content="([^"]+)"/), 'dequantLabs')
   assert.equal(attr(html, /<meta property="og:title" content="([^"]+)"/), TITLE)
   assert.equal(attr(html, /<meta property="og:description" content="([^"]+)"/), DESCRIPTION)
   assert.equal(attr(html, /<meta property="og:url" content="([^"]+)"/), '__SITE_URL__/')
   assert.equal(attr(html, /<meta property="og:image" content="([^"]+)"/), '__SITE_URL__/og-cover.png')
   assert.equal(attr(html, /<meta property="og:image:width" content="([^"]+)"/), '1200')
   assert.equal(attr(html, /<meta property="og:image:height" content="([^"]+)"/), '630')
-  assert.ok(attr(html, /<meta property="og:image:alt" content="([^"]+)"/)?.includes('dequant.io'))
+  assert.ok(attr(html, /<meta property="og:image:alt" content="([^"]+)"/)?.includes('dequantLabs'))
 
   assert.equal(attr(html, /<meta name="twitter:card" content="([^"]+)"/), 'summary_large_image')
   assert.equal(attr(html, /<meta name="twitter:title" content="([^"]+)"/), TITLE)

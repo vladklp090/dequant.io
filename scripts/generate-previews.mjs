@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Генератор индивидуальных preview-страниц dequant.io.
+// Генератор индивидуальных preview-страниц dequantLabs.
 //
 // Запуск (после vite build):
 //   node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/generate-previews.mjs
@@ -28,7 +28,7 @@ import { generatePreviews, normalizeSiteUrl, resolveSiteUrl } from './preview-te
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-const HELP = `Генератор preview-страниц dequant.io
+const HELP = `Генератор preview-страниц dequantLabs
 
 Использование:
   node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/generate-previews.mjs [флаги]

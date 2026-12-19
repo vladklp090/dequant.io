@@ -9,7 +9,7 @@ export default function DonatePage() {
       <HeartHandshake size={42} strokeWidth={1.5} aria-hidden="true" />
       <div>
         <h2 id="donate-heading">Пожертвования откроются позже</h2>
-        <p>Спасибо, что хотите поддержать dequant.io.</p>
+        <p>Спасибо, что хотите поддержать dequantLabs.</p>
         <Link className="text-button" to="/learn/articles">К статьям <ArrowRight size={17} /></Link>
       </div>
     </section>

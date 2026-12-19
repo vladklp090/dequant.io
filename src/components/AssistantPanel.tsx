@@ -113,7 +113,7 @@ const STATUS_LABEL: Record<AssistantAnswerStatus, string> = {
   ok: 'Ответ по материалам сайта',
   insufficient_data: 'Недостаточно данных',
   clarification: 'Нужно уточнение',
-  out_of_scope: 'Вне тематики dequant.io',
+  out_of_scope: 'Вне тематики dequantLabs',
   fallback: 'Исходная выдача поиска',
 }
 
@@ -144,7 +144,7 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
     <div className="assistant-head">
       <p className="assistant-eyebrow">
         <Sparkles size={15} aria-hidden="true" />
-        Помощник dequant.io
+        Помощник dequantLabs
         {testBadge}
       </p>
       <button type="button" className="assistant-dismiss" onClick={onDismiss} aria-label="Скрыть ответ помощника">
@@ -160,7 +160,7 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
         <div className="assistant-loading" role="status" aria-live="polite">
           <Loader2 className="assistant-spin" size={20} aria-hidden="true" />
           <div>
-            <strong>Помощник ищет ответ по материалам dequant.io…</strong>
+            <strong>Помощник ищет ответ по материалам dequantLabs…</strong>
             <span>Вопрос: «{query}». Обычный поиск продолжает работать — результаты доступны в поле поиска.</span>
           </div>
         </div>
@@ -197,7 +197,7 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
   const answer = result.answer
   const sourceById = new Map(result.resolvedSources.map(source => [source.id, source]))
   const routeBadge = result.route === 'empty' && answer?.status === 'out_of_scope'
-    ? { label: 'Вне тематики dequant.io', tone: 'neutral' as const }
+    ? { label: 'Вне тематики dequantLabs', tone: 'neutral' as const }
     : ROUTE_BADGE[result.route]
   const recEntries = (answer?.recommendations ?? [])
     .map(recommendation => ({ recommendation, source: sourceById.get(recommendation.sourceId) }))
@@ -272,7 +272,7 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
           {isOutOfScope && (
             <p className="assistant-note">
               <Info size={14} aria-hidden="true" />
-              Помощник отвечает только по публичным материалам dequant.io о выборе, сравнении и локальном запуске ИИ.
+              Помощник отвечает только по публичным материалам dequantLabs о выборе, сравнении и локальном запуске ИИ.
             </p>
           )}
 
@@ -344,7 +344,7 @@ export function AssistantPanel({ query, status, loading, result, error, onRetry,
 
       <p className="assistant-foot">
         {testBadge ? 'Тестовый провайдер: ответ собран локально по материалам сайта, без обращения к настоящей модели. ' : ''}
-        Ссылки, цены и характеристики взяты из записей dequant.io; проверяйте первоисточники в карточках.
+        Ссылки, цены и характеристики взяты из записей dequantLabs; проверяйте первоисточники в карточках.
         {provider === 'openai-compatible' && result.route === 'generated' && result.modelCalled ? ' Ответ сгенерирован моделью и проверен на соответствие источникам.' : ''}
       </p>
     </section>

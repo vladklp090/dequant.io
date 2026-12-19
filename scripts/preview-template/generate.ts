@@ -1,5 +1,5 @@
 /**
- * Ядро генератора индивидуальных preview-страниц dequant.io.
+ * Ядро генератора индивидуальных preview-страниц dequantLabs.
  *
  * Читает собранный `dist/` (index.html + data/models.json + data/online-models.json)
  * и актуальные статьи из `src/data/articles.ts`, после чего пишет:
@@ -174,7 +174,7 @@ export function editorialDescription(model: Pick<AIModel, 'bestFor' | 'price' | 
     .filter(Boolean)
     .map(part => part.replace(/[.\s]+$/u, ''))
     .filter(Boolean)
-  if (!parts.length) return 'Модель из редакционного каталога dequant.io.'
+  if (!parts.length) return 'Модель из редакционного каталога dequantLabs.'
   return truncateAtWord(`${parts.join('. ')}.`, 180)
 }
 
@@ -212,15 +212,15 @@ interface DraftPage {
 }
 
 function editorialOgAlt(model: Pick<AIModel, 'name' | 'bestFor'>): string {
-  return `dequant.io — ${model.name}: ${model.bestFor}`
+  return `dequantLabs — ${model.name}: ${model.bestFor}`
 }
 
 function articleOgAlt(article: Pick<GuideArticle, 'shortTitle'>): string {
-  return `dequant.io — ${article.shortTitle}`
+  return `dequantLabs — ${article.shortTitle}`
 }
 
 function onlineOgAlt(id: string): string {
-  return `dequant.io — онлайн-каталог Hugging Face: ${id}`
+  return `dequantLabs — онлайн-каталог Hugging Face: ${id}`
 }
 
 /** Проверяет, что PNG — карточка 1200×630 (защита от битых/чужих файлов). */
@@ -362,7 +362,7 @@ function buildDrafts(options: {
       id,
       slug: id,
       displayName: name,
-      title: `${name} — dequant.io`,
+      title: `${name} — dequantLabs`,
       description: editorialDescription(model),
       kicker: `Модель · ${text(model.company)}`,
       linkLabel: 'Открыть карточку модели',
@@ -394,7 +394,7 @@ function buildDrafts(options: {
       id: slug,
       slug,
       displayName: shortTitle,
-      title: `${shortTitle} — dequant.io`,
+      title: `${shortTitle} — dequantLabs`,
       description: articleDescription(article),
       kicker: `Статья · ${text(article.category)} · ${Number(article.readingTime) || 0} мин`,
       linkLabel: 'Читать статью',
@@ -426,7 +426,7 @@ function buildDrafts(options: {
       id: model.id,
       slug: lowerId,
       displayName: model.id,
-      title: `${model.id} — dequant.io`,
+      title: `${model.id} — dequantLabs`,
       description: onlineDescription(model),
       kicker: `Онлайн-каталог Hugging Face · ${owner}`,
       linkLabel: 'Открыть модель в каталоге',

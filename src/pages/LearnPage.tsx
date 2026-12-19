@@ -30,7 +30,7 @@ export default function LearnPage() {
   const sections = getPopulatedSections()
   return <>
     <PageIntro
-      eyebrow="dequant.io"
+      eyebrow="dequantLabs"
       title="База знаний"
       description="Шесть направлений: основы и выбор первой модели, устройство ИИ, локальный запуск, практические руководства, разработка и словарь. Материалы собраны в единую библиотеку и связаны с каталогом моделей и инструментами."
       aside={<Link className="primary-link" to="/learn/articles">Все статьи <ArrowRight size={18} aria-hidden="true" /></Link>}

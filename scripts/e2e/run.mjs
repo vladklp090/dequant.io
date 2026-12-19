@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Воспроизводимый браузерный E2E-прогон dequant.io (§8/§10) через Chrome DevTools
+// Воспроизводимый браузерный E2E-прогон dequantLabs (§8/§10) через Chrome DevTools
 // Protocol. Без внешних зависимостей: встроенный WebSocket Node 22.4+/26, свой
 // статический сервер dist/ (или --server=app для реального server/index.ts).
 //
@@ -203,7 +203,7 @@ if (!selectedScenarios.length) {
 }
 
 const startedAt = new Date()
-console.log(`dequant.io E2E · ${baseUrl} · сценариев: ${selectedScenarios.length}${noScreenshots ? ' · без скриншотов' : ''}`)
+console.log(`dequantLabs E2E · ${baseUrl} · сценариев: ${selectedScenarios.length}${noScreenshots ? ' · без скриншотов' : ''}`)
 
 for (const scenario of selectedScenarios) {
   currentScenario = scenario.name

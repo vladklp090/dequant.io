@@ -1,18 +1,18 @@
 /**
- * Контракт локального калькулятора dequant.io.
+ * Контракт локального калькулятора dequantLabs.
  *
  * Модуль чистый: без DOM, Node API и React — его используют и сервер
  * (`server/calculator/routes.ts`), и клиентский fallback (`client.ts`).
  *
  * ВАЖНО: движок `dequant-reference` — это прозрачная справочная оценка
- * dequant.io. Она не является результатом Magnitude и не выдаёт себя за него:
+ * dequantLabs. Она не является результатом Magnitude и не выдаёт себя за него:
  * в ответе всегда есть `engine: 'dequant-reference'`, `isMagnitude: false`,
  * `magnitudeUsed: false` и отдельный блок `magnitude` со статусом адаптера.
  */
 
 export type EngineId = 'dequant-reference'
 
-export const DEQUANT_REFERENCE_LABEL = 'dequant-reference — справочная оценка dequant.io'
+export const DEQUANT_REFERENCE_LABEL = 'dequant-reference — справочная оценка dequantLabs'
 
 export type OperatingSystem = 'windows' | 'linux' | 'macos'
 export type StorageType = 'nvme' | 'ssd' | 'hdd' | 'emmc' | 'network'

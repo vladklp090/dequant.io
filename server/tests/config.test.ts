@@ -67,14 +67,14 @@ test('production: stub-провайдер запрещён, авто-мигра�
     ASSISTANT_ENABLED: '1',
     ASSISTANT_PROVIDER: 'stub',
     ASSISTANT_BASE_URL: 'http://127.0.0.1:8000/v1',
-    AUTH_BASE_URL: 'https://dequant.io',
+    AUTH_BASE_URL: 'https://dequantlabs.ru',
     AUTH_SESSION_TTL_HOURS: '48',
   }, { cwd: 'C:/dequant-app' })
   assert.equal(config.env, 'production')
   assert.equal(config.assistant.stubAllowed, false)
   assert.equal(config.assistant.provider, 'openai-compatible', 'stub подменяется на реальный адаптер в production')
   assert.equal(config.assistant.enabled, true)
-  assert.equal(config.auth.baseUrl, 'https://dequant.io')
+  assert.equal(config.auth.baseUrl, 'https://dequantlabs.ru')
   assert.equal(config.auth.secureCookies, true, 'https → Secure cookie по умолчанию')
   assert.equal(config.auth.sessionTtlHours, 48)
 })

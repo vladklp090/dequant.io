@@ -2,7 +2,7 @@ import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:
 
 /**
  * Минимальный HTTP-роутер без внешних зависимостей.
- * Используется API-слоем dequant.io (калькулятор, помощник, БД/авторизация).
+ * Используется API-слоем dequantLabs (калькулятор, помощник, БД/авторизация).
  */
 
 export interface CookieOptions {

@@ -24,7 +24,7 @@
   z-index: 2;
   padding-block: clamp(46px, 6.5vw, 92px) clamp(52px, 7vw, 100px);
 }
-.landing-hero-content { max-width: 980px; }
+.landing-hero-content { position: relative; z-index: 3; max-width: 980px; }
 .landing-hero h1 {
   margin: 0 0 clamp(24px, 3.2vw, 38px);
   max-width: 820px;
@@ -34,6 +34,140 @@
   letter-spacing: -.055em;
 }
 .landing-hero h1 em { font-style: normal; color: var(--landing-green); }
+
+/* ── Парящие 3D-логотипы нейросетей справа в hero ──────────────────────────
+   Декоративный слой (aria-hidden), pointer-events: none. Живёт внутри
+   .landing-hero-layout рядом с .landing-hero-content, а не внутри него:
+   e2e ждёт в .landing-hero-content ровно H1 + SmartSearch. Слой не перекрывает
+   заголовок/поиск (z-index 1 против z-index 3 у контента и 12 у поиска),
+   hero не получает overflow: hidden — выпадающая панель поиска и чат не режутся. */
+.hero-float-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: var(--landing-gutter);
+  width: min(440px, 34%);
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  animation: hero-float-layer-in .9s .12s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+/* Тёплое кораллово-зелёное свечение и тонкая орбита позади плиток. */
+.hero-float-layer::before {
+  content: '';
+  position: absolute;
+  inset: 8% -12% 4% -8%;
+  background:
+    radial-gradient(ellipse at 58% 42%, rgba(255, 116, 96, .22), transparent 62%),
+    radial-gradient(ellipse at 38% 68%, rgba(104, 224, 162, .18), transparent 60%);
+  filter: blur(14px);
+}
+.hero-float-layer::after {
+  content: '';
+  position: absolute;
+  inset: 10% 2%;
+  border: 1px dashed rgba(247, 251, 248, .16);
+  border-radius: 50%;
+  transform: rotate(-17deg);
+  animation: hero-float-orbit 34s linear infinite;
+}
+@keyframes hero-float-layer-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hero-float-orbit {
+  from { transform: rotate(-17deg); }
+  to { transform: rotate(343deg); }
+}
+.hero-float {
+  position: absolute;
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  z-index: var(--depth, 1);
+  opacity: var(--alpha, 1);
+  animation: hero-float-bob var(--dur) var(--delay) ease-in-out infinite alternate;
+  will-change: transform;
+}
+.hero-float-card {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 27%;
+  background:
+    linear-gradient(155deg, #fffdf7 0%, #f5f0e3 46%, #e4dcc8 78%, #d3c9b1 100%);
+  box-shadow:
+    0 30px 56px -22px rgba(0, 0, 0, .88),
+    0 14px 26px -12px rgba(0, 0, 0, .55),
+    0 0 38px -6px var(--glow, rgba(255, 110, 90, .42)),
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -14px 24px rgba(86, 68, 34, .16),
+    inset 0 0 0 1px rgba(255, 255, 255, .55);
+  transform: perspective(900px) rotateX(var(--rx, 10deg)) rotateY(var(--ry, -18deg)) rotateZ(var(--rz, -6deg));
+  transform-style: preserve-3d;
+  animation: hero-float-sway calc(var(--dur) * 1.35) var(--delay) ease-in-out infinite alternate;
+  will-change: transform;
+}
+/* Сам логотип — фоном (SVG из public/logos), чтобы не добавлять <img> в hero. */
+.hero-float-card::before {
+  content: '';
+  position: absolute;
+  inset: 25%;
+  background: var(--logo) center / contain no-repeat;
+  filter: drop-shadow(0 3px 4px rgba(20, 20, 10, .22));
+}
+/* Стеклянный блик и внутренняя фаска. */
+.hero-float-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(138deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(318deg, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 46%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5);
+  pointer-events: none;
+}
+@keyframes hero-float-bob {
+  from { transform: translate3d(0, calc(var(--bob, 12px) * -.55), 0); }
+  to { transform: translate3d(0, calc(var(--bob, 12px) * .55), 0); }
+}
+@keyframes hero-float-sway {
+  from { transform: perspective(900px) rotateX(var(--rx, 10deg)) rotateY(var(--ry, -18deg)) rotateZ(var(--rz, -6deg)); }
+  to { transform: perspective(900px) rotateX(calc(var(--rx, 10deg) + 5deg)) rotateY(calc(var(--ry, -18deg) + 7deg)) rotateZ(calc(var(--rz, -6deg) + 2deg)); }
+}
+/* Плитки: разный размер/глубина/яркость/длительности и задержки — левитация
+   несинхронная. Логотипы: Claude, OpenAI, Gemini, DeepSeek, Qwen, Mistral. */
+.hero-float--1 {
+  left: 2%; top: 18%; --size: 100px; --rx: 10deg; --ry: -22deg; --rz: -9deg;
+  --dur: 6.8s; --delay: -1.4s; --bob: 18px; --depth: 6; --alpha: 1;
+  --glow: rgba(255, 104, 84, .5); --logo: url('/logos/claude.svg');
+}
+.hero-float--2 {
+  left: 52%; top: 8%; --size: 88px; --rx: 13deg; --ry: 18deg; --rz: 8deg;
+  --dur: 7.9s; --delay: -3.2s; --bob: 16px; --depth: 5; --alpha: .98;
+  --glow: rgba(104, 224, 162, .42); --logo: url('/logos/openai.svg');
+}
+.hero-float--3 {
+  left: 34%; top: 42%; --size: 92px; --rx: 15deg; --ry: -14deg; --rz: 6deg;
+  --dur: 6.2s; --delay: -.6s; --bob: 20px; --depth: 7; --alpha: 1;
+  --glow: rgba(104, 160, 255, .42); --logo: url('/logos/gemini.svg');
+}
+.hero-float--4 {
+  left: 70%; top: 34%; --size: 76px; --rx: 11deg; --ry: -16deg; --rz: -7deg;
+  --dur: 8.6s; --delay: -5s; --bob: 14px; --depth: 4; --alpha: .94;
+  --glow: rgba(120, 140, 255, .42); --logo: url('/logos/deepseek.svg');
+}
+.hero-float--5 {
+  left: 14%; top: 62%; --size: 74px; --rx: 16deg; --ry: 15deg; --rz: 9deg;
+  --dur: 7.2s; --delay: -2.4s; --bob: 16px; --depth: 3; --alpha: .9;
+  --glow: rgba(255, 104, 84, .4); --logo: url('/logos/qwen.svg');
+}
+.hero-float--6 {
+  left: 58%; top: 68%; --size: 62px; --rx: 14deg; --ry: 22deg; --rz: -10deg;
+  --dur: 9.4s; --delay: -7s; --bob: 12px; --depth: 2; --alpha: .82;
+  --glow: rgba(255, 170, 60, .42); --logo: url('/logos/mistral.svg');
+}
 
 .smart-search { position: relative; z-index: 12; width: min(100%, 840px); }
 .smart-search form { position: relative; display: flex; align-items: center; }
@@ -109,7 +243,7 @@
   animation: smart-search-in .18s ease-out both;
 }
 @keyframes smart-search-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
-.smart-search-label { margin: 0 0 8px; font: 600 10px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--muted-ink); }
+.smart-search-label { margin: 0 0 8px; font: 600 10px 'PT Sans', sans-serif; text-transform: uppercase; letter-spacing: .1em; color: var(--muted-ink); }
 .smart-search-examples > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .smart-search-examples > div button {
   min-height: 36px;
@@ -153,7 +287,7 @@
 .smart-search-notes p { display: flex; gap: 8px; margin: 0; color: var(--body-ink); font-size: 12px; line-height: 1.5; }
 .smart-search-notes svg { flex: none; margin-top: 2px; color: var(--yellow); }
 .smart-search-results { display: grid; gap: 12px; }
-.smart-search-group-label { margin: 0 0 4px; font: 600 10px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .09em; color: var(--muted-ink); }
+.smart-search-group-label { margin: 0 0 4px; font: 600 10px 'PT Sans', sans-serif; text-transform: uppercase; letter-spacing: .09em; color: var(--muted-ink); }
 .smart-search-result {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 280px) 16px;
@@ -190,7 +324,6 @@
   line-height: 1.4;
 }
 
-.landing-local { padding-top: clamp(22px, 3vw, 36px); }
 .landing-local-card {
   display: flex;
   flex-wrap: wrap;
@@ -203,17 +336,20 @@
   background: linear-gradient(135deg, color-mix(in oklab, var(--surface) 92%, transparent), color-mix(in oklab, var(--paper) 88%, transparent));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
 }
-.landing-local-card h2 { margin: 0; font-size: clamp(21px, 2.2vw, 30px); line-height: 1.15; letter-spacing: -.035em; }
+.landing-local-card .kicker { margin-bottom: 6px; }
 .landing-local-card p:not(.kicker) { max-width: 580px; margin: 8px 0 0; color: var(--body-ink); font-size: 14px; line-height: 1.6; }
 .landing-local-links { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .landing-local-links .landing-inline:first-child { color: var(--coral-ink); }
 .landing-section { padding-block: clamp(34px, 4.5vw, 64px); border-bottom: 1px solid var(--grid); }
-.landing-section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 26px; margin: 0 0 22px; }
+/* Единый блок заголовка раздела: h2 и ссылка центрируются в строке min-height
+   42px, отступ до контента фиксирован. Все четыре раздела главной стартуют
+   заголовком на одной высоте от начала секции, контент — на одной вертикали. */
+.landing-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 26px; min-height: 42px; margin: 0 0 22px; }
 .landing-section h2 {
   margin: 0;
-  font-size: clamp(24px, 2.5vw, 34px);
-  line-height: 1.15;
-  letter-spacing: -.035em;
+  font-size: var(--heading-size);
+  line-height: var(--heading-line);
+  letter-spacing: var(--heading-tracking);
   font-weight: 800;
 }
 .landing-inline { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 800; }
@@ -246,8 +382,8 @@ a.landing-inline:hover { text-decoration: underline; text-underline-offset: 4px;
 .landing-task:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--btn-edge); }
 .landing-task:hover > svg { color: var(--accent-ink); }
 
-.landing-ranking { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: clamp(24px, 5vw, 80px); }
-.landing-ranking p { max-width: 390px; margin: 12px 0 7px; color: var(--body-ink); }
+.landing-ranking-body { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: clamp(24px, 5vw, 80px); align-items: start; }
+.landing-ranking-body > p { max-width: 390px; margin: 0; color: var(--body-ink); }
 .landing-leader-list { padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--grid); }
 .landing-leader-list li { border-bottom: 1px solid var(--grid); }
 .landing-leader-list a {
@@ -264,7 +400,7 @@ a.landing-inline:hover { text-decoration: underline; text-underline-offset: 4px;
 .landing-leader-list .model-logo { width: 40px; height: 40px; }
 .landing-leader-list strong, .landing-leader-list a > span > small { display: block; overflow-wrap: anywhere; }
 .landing-leader-list small { color: var(--muted-ink); font-size: 11px; }
-.landing-leader-list b { font: 600 19px 'JetBrains Mono', monospace; }
+.landing-leader-list b { font: 600 19px 'PT Sans', sans-serif; }
 
 .landing-article-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .landing-article {
@@ -304,6 +440,22 @@ a.landing-inline:hover { text-decoration: underline; text-underline-offset: 4px;
   .landing-article-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Компактная композиция 3D-логотипов: 1101–1300px. */
+@media (max-width: 1300px) {
+  .hero-float-layer { width: min(240px, 24%); }
+  .hero-float--1 { --size: 80px; }
+  .hero-float--2 { --size: 70px; }
+  .hero-float--3 { --size: 74px; }
+  .hero-float--4 { --size: 60px; }
+  .hero-float--5 { --size: 58px; }
+  .hero-float--6 { --size: 50px; }
+}
+/* ≤1100px слой скрыт: поиск занимает почти всю ширину, плитки не должны
+   прятаться за полем и панелью подсказок. */
+@media (max-width: 1100px) {
+  .hero-float-layer { display: none; }
+}
+
 @media (max-width: 840px) {
   .landing-hero h1 { font-size: clamp(32px, 8vw, 50px); }
   .landing-task-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -312,11 +464,12 @@ a.landing-inline:hover { text-decoration: underline; text-underline-offset: 4px;
 }
 
 @media (max-width: 620px) {
-  .landing-ranking, .landing-article-grid, .landing-more { grid-template-columns: 1fr; }
+  .landing-ranking-body, .landing-article-grid, .landing-more { grid-template-columns: 1fr; }
   .landing-task { min-height: 63px; font-size: 12px; grid-template-columns: 18px minmax(0, 1fr) 12px; }
   .landing-task svg { width: 100%; }
   .landing-hero h1 { font-size: 32px; }
   .landing-hero-layout { padding-block: 38px 48px; }
+  .landing-section-head { align-items: flex-start; gap: 4px 18px; }
   .smart-search input { min-height: 58px; padding: 12px 108px 12px 46px; border-radius: 16px; font-size: 16px; }
   .smart-search-icon { left: 15px; width: 19px; height: 19px; }
   .smart-search-submit { right: 6px; width: 46px; height: 46px; border-radius: 13px; }
@@ -330,4 +483,12 @@ a.landing-inline:hover { text-decoration: underline; text-underline-offset: 4px;
 @media (max-width: 370px) {
   .landing-hero h1 { font-size: 28px; }
   .landing-task-grid { grid-template-columns: 1fr; }
+}
+
+/* prefers-reduced-motion: плитки остаются наклонёнными, но не двигаются. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-float-layer { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .hero-float-layer::after,
+  .hero-float,
+  .hero-float-card { animation: none !important; }
 }

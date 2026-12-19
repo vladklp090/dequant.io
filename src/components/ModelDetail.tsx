@@ -462,6 +462,6 @@ export function ModelStandalonePage({ item, backHref = '/models', onToggleCompar
         onToggleFavorite={onToggleFavorite}
       />
     </div>
-    <p className="model-standalone-footnote">{name} · прямая ссылка на карточку модели dequant.io</p>
+    <p className="model-standalone-footnote">{name} · прямая ссылка на карточку модели dequantLabs</p>
   </section>
 }

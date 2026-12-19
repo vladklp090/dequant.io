@@ -1,7 +1,7 @@
 /**
  * HTML-шаблоны индивидуальных OG-карточек 1200×630 (headless Chrome → PNG).
- * Оформление повторяет фирменный стиль dequant.io: тёмно-зелёный фон, коралловый
- * акцент, мятные подписи, сетка и концентрические окружности, Manrope + JetBrains Mono.
+ * Оформление повторяет фирменный стиль dequantLabs: тёмно-зелёный фон, коралловый
+ * акцент, мятные подписи, сетка и концентрические окружности, Manrope + PT Sans Bold.
  *
  * Шрифты, логотипы и обложки статей встраиваются в HTML как data URI, чтобы
  * рендер не зависел от сети и file://-CORS.
@@ -82,7 +82,7 @@ export function loadOgCardAssets(
     regular: readDataUri(join(publicDir, 'fonts', 'manrope-400.ttf'), 'font/ttf'),
     bold: readDataUri(join(publicDir, 'fonts', 'manrope-700.ttf'), 'font/ttf'),
     extra: readDataUri(join(publicDir, 'fonts', 'manrope-800.ttf'), 'font/ttf'),
-    mono: readDataUri(join(publicDir, 'fonts', 'jetbrainsmono-500.ttf'), 'font/ttf'),
+    mono: readDataUri(join(publicDir, 'fonts', 'ptsans-bold-700.ttf'), 'font/ttf'),
   }
   const iconDataUri = readDataUri(join(publicDir, 'icon-192.png'), 'image/png')
 
@@ -121,7 +121,7 @@ function fontFaces(fonts: OgFonts): string {
   if (fonts.regular) faces.push(`@font-face { font-family: 'Manrope'; src: url(${fonts.regular}) format('truetype'); font-weight: 400; font-style: normal; font-display: block; }`)
   if (fonts.bold) faces.push(`@font-face { font-family: 'Manrope'; src: url(${fonts.bold}) format('truetype'); font-weight: 700; font-style: normal; font-display: block; }`)
   if (fonts.extra) faces.push(`@font-face { font-family: 'Manrope'; src: url(${fonts.extra}) format('truetype'); font-weight: 800; font-style: normal; font-display: block; }`)
-  if (fonts.mono) faces.push(`@font-face { font-family: 'JetBrains Mono'; src: url(${fonts.mono}) format('truetype'); font-weight: 500; font-style: normal; font-display: block; }`)
+  if (fonts.mono) faces.push(`@font-face { font-family: 'PT Sans'; src: url(${fonts.mono}) format('truetype'); font-weight: 700; font-style: normal; font-display: block; }`)
   return faces.join('\n')
 }
 
@@ -163,7 +163,7 @@ const BASE_CSS = `
   .brand { display: flex; align-items: center; gap: 14px; font-size: 38px; font-weight: 800; letter-spacing: -0.025em; line-height: 1; white-space: nowrap; }
   .brand-icon { width: 40px; height: 40px; border-radius: 10px; display: block; }
   .brand .dot { color: #ff8a7a; }
-  .tag { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 19px; font-weight: 500; letter-spacing: 0.17em; text-transform: uppercase; color: #a8dfa1; white-space: nowrap; }
+  .tag { font-family: 'PT Sans', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: #a8dfa1; white-space: nowrap; }
   .tag .dash { color: #ff8a7a; margin-right: 10px; }
   .main { flex: 1; min-height: 0; display: flex; align-items: center; gap: 42px; padding: 16px 0 12px; }
   .logo-tile {
@@ -173,7 +173,7 @@ const BASE_CSS = `
   }
   .logo-tile svg { width: 86px; height: 86px; display: block; }
   .copy { min-width: 0; flex: 1; }
-  .kicker { margin: 0 0 10px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 19px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: #a8dfa1; }
+  .kicker { margin: 0 0 10px; font-family: 'PT Sans', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: #a8dfa1; }
   .name { margin: 0; font-weight: 800; letter-spacing: -0.032em; line-height: 1.03; color: #f7faf5; text-wrap: balance; }
   .purpose { margin: 16px 0 0; font-size: 29px; line-height: 1.26; font-weight: 700; color: #d6e8de; text-wrap: balance; }
   .footer { display: flex; flex-direction: column; gap: 15px; }
@@ -184,7 +184,7 @@ const BASE_CSS = `
     font-size: 23px; font-weight: 700; line-height: 1.1; color: #f2f8f4; white-space: nowrap;
   }
   .pill--price { color: #ff8a7a; border-color: rgba(255, 138, 122, 0.42); background: rgba(255, 138, 122, 0.1); }
-  .url { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 17px; font-weight: 500; color: #8fb0a1; letter-spacing: 0.01em; white-space: nowrap; }
+  .url { font-family: 'PT Sans', sans-serif; font-size: 17px; font-weight: 700; color: #8fb0a1; letter-spacing: 0.01em; white-space: nowrap; }
 `
 
 const ARTICLE_CSS = `
@@ -245,7 +245,7 @@ function articleTitleSize(title: string, withImage: boolean): number {
 
 function brandHtml(assets: OgCardAssets): string {
   const icon = assets.iconDataUri ? `<img class="brand-icon" src="${assets.iconDataUri}" alt="" />` : ''
-  return `<div class="brand">${icon}<span>dequant<span class="dot">.io</span></span></div>`
+  return `<div class="brand">${icon}<span>dequant<span class="dot">Labs</span></span></div>`
 }
 
 /** OG-карточка редакционной модели: логотип, название, разработчик, назначение, цена и доступ. */
@@ -271,7 +271,7 @@ export function buildModelOgCardHtml(model: OgModel, assets: OgCardAssets): stri
       <span class="pill pill--price">${escapeHtml(model.price)}</span>
       <span class="pill">${escapeHtml(model.accessLabel)}</span>
     </div>
-    <div class="url">dequant.io/models/${escapeHtml(model.id)}</div>
+    <div class="url">dequantlabs.ru/models/${escapeHtml(model.id)}</div>
   </footer>
 </div>`
   return cardShell(content, assets.fonts)
@@ -304,7 +304,7 @@ export function buildArticleOgCardHtml(article: OgArticle, assets: OgCardAssets)
     ${media}
   </div>
   <footer class="footer">
-    <div class="url">dequant.io/learn/articles/${escapeHtml(article.slug)}</div>
+    <div class="url">dequantlabs.ru/learn/articles/${escapeHtml(article.slug)}</div>
   </footer>
 </div>`
   return cardShell(content, assets.fonts, ARTICLE_CSS)

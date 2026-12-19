@@ -31,14 +31,11 @@ export function Header() {
         }}
       >К содержанию</a>
       <div className="topline">
-        <Link className="brand" to="/" onClick={() => setMenuOpen(false)} aria-label="dequant.io — главная">
+        <Link className="brand" to="/" onClick={() => setMenuOpen(false)} aria-label="dequantLabs — главная">
           <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path className="brand-mark__spark" d="M12 1.5 L13.6 9.8 L22 11.5 L13.6 13.2 L12 21.5 L10.4 13.2 L2 11.5 L10.4 9.8 Z" fill="var(--yellow)" stroke="var(--ink)" strokeWidth="1.4" strokeLinejoin="round" />
-              <circle className="brand-mark__dot" cx="19" cy="19" r="2.4" fill="var(--coral)" stroke="var(--ink)" strokeWidth="1.2" />
-            </svg>
+            <img src="/brand/dequantlabs-tile.png" alt="" width="36" height="36" decoding="async" />
           </span>
-          <span className="brand-word">dequant<span>.io</span></span>
+          <span className="brand-word">dequant<span>Labs</span></span>
         </Link>
         <nav className="desktop-nav" aria-label="Основная навигация">
           {navItems.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => isActive ? 'active' : ''}>{item.label}</NavLink>)}

@@ -1,4 +1,4 @@
-/* Меню входа dequant.io (§7): компактно в шапке, в стиле кнопок .icon-button. */
+/* Меню входа dequantLabs (§7): компактно в шапке, в стиле кнопок .icon-button. */
 
 .auth-menu {
   position: relative;
@@ -106,7 +106,7 @@
 
 .auth-popover-title {
   padding: 6px 10px 4px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'PT Sans', sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;

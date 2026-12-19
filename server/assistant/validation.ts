@@ -35,7 +35,7 @@ export interface ValidationContext {
   fragmentKinds: Map<string, ResolvedSourceKind>
   /** Числа, встречающиеся в переданных фрагментах, примечаниях и вопросе. */
   allowedNumbers: Set<string>
-  /** Домены из переданных записей сайта (плюс dequant.io): только их можно упоминать. */
+  /** Домены из переданных записей сайта (плюс dequantLabs): только их можно упоминать. */
   allowedDomains: Set<string>
 }
 
@@ -201,9 +201,9 @@ export function collectAllowedNumbers(pieces: string[]): Set<string> {
   return result
 }
 
-/** Домены, которые встречаются в переданных записях сайта. «dequant.io» разрешён всегда. */
+/** Домены, которые встречаются в переданных записях сайта. «dequantLabs» разрешён всегда. */
 export function collectAllowedDomains(pieces: string[]): Set<string> {
-  const result = new Set<string>(['dequant.io'])
+  const result = new Set<string>(['dequantLabs'])
   for (const piece of pieces) {
     for (const domain of domainTokens(piece)) result.add(domain)
   }

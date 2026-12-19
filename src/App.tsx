@@ -40,15 +40,15 @@ function RouteEffects() {
     else window.scrollTo({ top: 0, behavior: 'instant' })
     const article = articles.find(item => location.pathname === `/learn/articles/${item.slug}`)
     const titles: Record<string, string> = {
-      '/': 'dequant.io — подбор и сравнение нейросетей', '/models': 'Модели и рейтинг — dequant.io', '/news': 'Новости — dequant.io',
-      '/evidence': 'Доказательства — dequant.io', '/learn': 'База знаний — dequant.io', '/learn/start': 'С чего начать — dequant.io',
-      '/learn/how-ai-works': 'Как устроен ИИ — dequant.io', '/learn/local': 'Локальный ИИ — dequant.io',
-      '/learn/guides': 'Практические руководства — dequant.io', '/learn/glossary': 'Словарь — dequant.io',
-      '/learn/articles': 'Статьи — dequant.io', '/learn/llm': 'Практика по LLM — dequant.io',
-      '/learn/programming': 'Разработка — dequant.io', '/donate': 'Пожертвовать — dequant.io',
-      '/calculator': 'Локальный калькулятор — dequant.io',
+      '/': 'dequantLabs — подбор и сравнение нейросетей', '/models': 'Модели и рейтинг — dequantLabs', '/news': 'Новости — dequantLabs',
+      '/evidence': 'Доказательства — dequantLabs', '/learn': 'База знаний — dequantLabs', '/learn/start': 'С чего начать — dequantLabs',
+      '/learn/how-ai-works': 'Как устроен ИИ — dequantLabs', '/learn/local': 'Локальный ИИ — dequantLabs',
+      '/learn/guides': 'Практические руководства — dequantLabs', '/learn/glossary': 'Словарь — dequantLabs',
+      '/learn/articles': 'Статьи — dequantLabs', '/learn/llm': 'Практика по LLM — dequantLabs',
+      '/learn/programming': 'Разработка — dequantLabs', '/donate': 'Пожертвовать — dequantLabs',
+      '/calculator': 'Локальный калькулятор — dequantLabs',
     }
-    document.title = article ? `${article.shortTitle} — dequant.io` : titles[location.pathname] || 'dequant.io'
+    document.title = article ? `${article.shortTitle} — dequantLabs` : titles[location.pathname] || 'dequantLabs'
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const sections = Array.from(document.querySelectorAll<HTMLElement>('main .section'))
     if (reducedMotion || !('IntersectionObserver' in window)) { sections.forEach(section => section.classList.add('is-visible')); return }

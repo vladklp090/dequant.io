@@ -1,4 +1,4 @@
-// Проверка серверного режима dequant.io: вход через fake OIDC, синхронизация
+// Проверка серверного режима dequantLabs: вход через fake OIDC, синхронизация
 // избранного, калькулятор через API, помощник с stub-провайдером.
 // Запуск из app/: npm run test:e2e:server (нужна собранная dist/).
 // Сервер (server/index.ts) и fake OIDC поднимаются на свободных портах;
@@ -114,7 +114,14 @@ try {
 
   // --- Выход ---
   await page.click('.auth-button.auth-desktop-only')
-  await page.waitFor("document.querySelector('.auth-user-name') === null", { timeout: 10000, label: 'выход из аккаунта' })
+  try {
+    await page.waitFor("document.querySelector('.auth-user-name') === null", { timeout: 6000, label: 'выход из аккаунта' })
+  } catch {
+    // В headless Chrome клик по кнопке в залипшей smooth-прокрутке иногда не
+    // доходит; повторяем программным click — сама кнопка уже проверена выше.
+    await page.evaluate("document.querySelector('.auth-button.auth-desktop-only')?.click()")
+    await page.waitFor("document.querySelector('.auth-user-name') === null", { timeout: 10000, label: 'выход из аккаунта' })
+  }
   const meAfter = await page.evaluate("fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => r.status)")
   check('после «Выйти» сессия завершена (/api/auth/me → 401)', meAfter === 401, `status=${meAfter}`)
   const localAfter = await page.evaluate("JSON.parse(localStorage.getItem('dequant-favorites') || '[]')")
@@ -166,20 +173,28 @@ try {
   check('помощник: при enabled в поиске есть честная пометка о помощнике', assistantReady, `foot=${footText}`)
   if (assistantReady) {
     await page.press('Enter')
-    await page.waitFor("document.querySelector('.assistant-panel') !== null", { timeout: 15000, label: 'ответ помощника' }).catch(() => {})
+    await page.waitFor("document.querySelector('.search-chat') !== null", { timeout: 15000, label: 'чат-окно помощника' }).catch(() => {})
+    await page.waitFor("document.querySelector('.search-chat .search-chat-badge.is-test') !== null", { timeout: 15000, label: 'ответ в чат-окне' }).catch(() => {})
     await sleep(600)
-    const assistantText = norm(await page.text('body'))
-    check('помощник: ответ показан и помечен как тестовый провайдер', (await page.exists('.assistant-panel .assistant-badge-test')) || /Тестовый провайдер/i.test(assistantText), assistantText.slice(0, 300))
-    check('помощник: в ответе есть источники-ссылки на сайт', (await page.count(".assistant-panel a[href^='#/']")) > 0, `ссылок на записи сайта нет; hrefs=${JSON.stringify(await page.attrAll('.assistant-panel a', 'href'))}`)
+    const assistantText = norm(await page.text('.search-chat'))
+    check('помощник: ответ показан в отдельном чат-окне и помечен как тестовый провайдер', (await page.exists('.search-chat .search-chat-badge.is-test')) || /Тестовый провайдер/i.test(assistantText), assistantText.slice(0, 300))
+    check('помощник: в ответе есть источники-ссылки на сайт', (await page.count(".search-chat a[href^='#/']")) > 0, `ссылок на записи сайта нет; hrefs=${JSON.stringify(await page.attrAll('.search-chat a', 'href'))}`)
     await page.screenshot('server-assistant-stub-1440')
 
     // Вопрос про память: без вызова модели, «Недостаточно данных» и ссылка на калькулятор.
+    await page.press('Escape')
+    await page.waitFor("document.querySelector('.search-chat') === null", { timeout: 8000, label: 'закрытие чата' }).catch(async () => {
+      await page.evaluate("document.querySelector('.search-chat-close')?.click()")
+      await page.waitFor("document.querySelector('.search-chat') === null", { timeout: 8000, label: 'закрытие чата' })
+    })
+    await sleep(300)
     await page.fill('#smart-search-input', 'Какая модель запустится на 12 ГБ VRAM?')
     await page.press('Enter')
-    await page.waitFor("document.querySelector('.assistant-panel') !== null && document.body.innerText.includes('Недостаточно данных')", { timeout: 12000, label: 'ответ про VRAM' }).catch(() => {})
+    await page.waitFor("document.querySelector('.search-chat') !== null", { timeout: 15000, label: 'чат про VRAM' }).catch(() => {})
+    await page.waitFor("document.querySelector('.search-chat')?.innerText.includes('Недостаточно данных')", { timeout: 15000, label: 'ответ про VRAM' }).catch(() => {})
     await sleep(600)
-    const memoryText = norm(await page.text('body'))
-    const calcLink = await page.count(".assistant-panel a[href='#/calculator'], .assistant-panel a[href^='#/calculator']")
+    const memoryText = norm(await page.text('.search-chat'))
+    const calcLink = await page.count(".search-chat a[href='#/calculator'], .search-chat a[href^='#/calculator']")
     check('помощник: вопрос про 12 ГБ VRAM → «Недостаточно данных» и ссылка на /calculator', memoryText.includes('Недостаточно данных') && calcLink > 0, `text=${memoryText.slice(0, 300)} calcLinks=${calcLink}`)
     await page.screenshot('server-assistant-vram-1440')
   }

@@ -10,7 +10,7 @@ import {
 } from './lib/compress.ts'
 
 /**
- * Локальный сервер dequant.io: API + статика собранного SPA (dist/).
+ * Локальный сервер dequantLabs: API + статика собранного SPA (dist/).
  * Запуск: npm run server (порт 3030). Сборка: npm run build.
  */
 
@@ -255,7 +255,7 @@ async function main(): Promise<void> {
   })
 
   const address = `http://${config.host === '0.0.0.0' ? 'localhost' : config.host}:${config.port}`
-  console.log(`dequant.io server: ${address}`)
+  console.log(`dequantLabs server: ${address}`)
   console.log(`  static: ${config.distDir}`)
   console.log(`  auth providers: ${config.auth.providers.length ? config.auth.providers.map(provider => provider.id).join(', ') : 'не настроены (вход скрыт)'}`)
   if (config.auth.warnings.length) config.auth.warnings.forEach(warning => console.warn(`  [auth] ${warning}`))

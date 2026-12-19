@@ -42,7 +42,7 @@ export default function ArticlePage() {
         <img src={article.image} alt={article.imageAlt ?? article.shortTitle} loading="eager" decoding="async" />
         {article.imageSource && <figcaption><a href={article.imageSource} target="_blank" rel="noreferrer">Фото с Pexels <ArrowUpRight size={13} aria-hidden="true" /></a></figcaption>}
       </figure>}
-      <div className="article-byline"><span><PenLine size={15} /> Редакция dequant.io</span><span><Clock3 size={15} /> {article.readingTime} мин чтения</span><span><CalendarDays size={15} /> Обновлено {article.updated}</span></div>
+      <div className="article-byline"><span><PenLine size={15} /> Редакция dequantLabs</span><span><Clock3 size={15} /> {article.readingTime} мин чтения</span><span><CalendarDays size={15} /> Обновлено {article.updated}</span></div>
     </header>
     <div className="article-layout">
       <aside className="article-toc"><span className="mini-label">В этой статье</span><nav aria-label="Содержание статьи">{article.sections.map((section, index) => <button key={section.heading} onClick={() => document.getElementById(`article-section-${index}`)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}><span>{String(index + 1).padStart(2, '0')}</span>{section.heading}</button>)}</nav><Link to="/learn">Перейти в базу знаний <ArrowRight size={15} /></Link></aside>

@@ -57,7 +57,7 @@ export default async function calculatorScenario(ctx) {
   // ---------- Страница, режимы и вкладки ----------
   await page.open('/calculator', { viewport: VIEWPORTS.w1440, theme: 'winter', waitFor: "!!document.querySelector('#calc-mode-tabs')" })
   await waitMode()
-  checkEq('title страницы: «Локальный калькулятор — dequant.io»', await page.evaluate('document.title'), 'Локальный калькулятор — dequant.io')
+  checkEq('title страницы: «Локальный калькулятор — dequantLabs»', await page.evaluate('document.title'), 'Локальный калькулятор — dequantLabs')
   checkEq('Заголовок: «Поместится ли модель на ваш компьютер»', await page.text('h1'), 'Поместится ли модель на ваш компьютер')
   check('В рабочей области калькулятора нет зимнего декора', (await page.count('.winter-decor')) === 0)
   checkContains('В описании явно сказано: справочная оценка dequant-reference, а не Magnitude', await page.text('.page-intro, main'), 'dequant-reference, а не Magnitude')

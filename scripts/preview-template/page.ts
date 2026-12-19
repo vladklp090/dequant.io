@@ -1,5 +1,5 @@
 /**
- * HTML-шаблоны индивидуальных preview-страниц dequant.io.
+ * HTML-шаблоны индивидуальных preview-страниц dequantLabs.
  *
  * Страница самодостаточна: мета-теги для Telegram/WhatsApp/поисковиков лежат
  * в исходном HTML (без JavaScript), а человек мгновенно перенаправляется на
@@ -11,7 +11,7 @@ export type PreviewKind = 'editorial' | 'online' | 'article'
 
 export interface PreviewPageInput {
   kind: PreviewKind
-  /** Название для <h1> без суффикса «— dequant.io». */
+  /** Название для <h1> без суффикса «— dequantLabs». */
   displayName: string
   /** Полный <title> и og:title/twitter:title. */
   title: string
@@ -39,9 +39,9 @@ export interface SitemapEntry {
   priority?: string
 }
 
-export const SITE_NAME = 'dequant.io'
-export const SITE_TAGLINE = 'dequant.io — подбор и сравнение нейросетей'
-export const DEFAULT_OG_IMAGE_ALT = 'dequant.io — подбор и сравнение нейросетей: каталог моделей, рейтинг, локальный запуск и база знаний'
+export const SITE_NAME = 'dequantLabs'
+export const SITE_TAGLINE = 'dequantLabs — подбор и сравнение нейросетей'
+export const DEFAULT_OG_IMAGE_ALT = 'dequantLabs — подбор и сравнение нейросетей: каталог моделей, рейтинг, локальный запуск и база знаний'
 
 export function escapeHtml(value: string): string {
   return String(value)

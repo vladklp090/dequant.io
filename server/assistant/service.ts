@@ -1,6 +1,9 @@
 import type { ServerConfig } from '../config.ts'
 import { runSearch } from '../../src/lib/search.ts'
 import {
+  ASSISTANT_HISTORY_MAX_CONTENT_CHARS,
+  ASSISTANT_HISTORY_MAX_MESSAGES,
+  ASSISTANT_HISTORY_MAX_TOTAL_CHARS,
   SEARCH_FILTER_KEYS,
   hasDomainSignal,
   isMemoryQuestion,
@@ -10,6 +13,7 @@ import {
   type AssistantAskResponse,
   type AssistantFallbackReason,
   type AssistantFilterChip,
+  type AssistantHistoryMessage,
   type AssistantLimits,
   type AssistantRoute,
   type AssistantSearchBlock,
@@ -171,6 +175,46 @@ function dedupe(items: string[]): string[] {
   return [...new Set(items.map(item => item.trim()).filter(Boolean))]
 }
 
+/**
+ * Строгая проверка истории чата. Принимаем только массив объектов
+ * {role: 'user' | 'assistant', content: string} в пределах лимитов; любое
+ * отклонение — 400 invalid_history (история не должна влиять на выбор маршрута
+ * или попадать в промпт частично).
+ */
+function parseHistory(raw: unknown): { ok: true; history: AssistantHistoryMessage[] } | { ok: false; message: string } {
+  if (raw === undefined || raw === null) return { ok: true, history: [] }
+  if (!Array.isArray(raw)) return { ok: false, message: 'Поле history должно быть массивом сообщений {role, content}' }
+  if (raw.length > ASSISTANT_HISTORY_MAX_MESSAGES) {
+    return { ok: false, message: `В истории не больше ${ASSISTANT_HISTORY_MAX_MESSAGES} сообщений (сейчас ${raw.length})` }
+  }
+  const history: AssistantHistoryMessage[] = []
+  let total = 0
+  for (let index = 0; index < raw.length; index += 1) {
+    const item = raw[index]
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { ok: false, message: `Сообщение истории №${index + 1} должно быть объектом {role, content}` }
+    }
+    const record = item as Record<string, unknown>
+    const extraKeys = Object.keys(record).filter(key => key !== 'role' && key !== 'content')
+    if (extraKeys.length) return { ok: false, message: `В сообщении истории №${index + 1} лишние поля: ${extraKeys.join(', ')}` }
+    if (record.role !== 'user' && record.role !== 'assistant') {
+      return { ok: false, message: `Поле role в сообщении истории №${index + 1} должно быть 'user' или 'assistant'` }
+    }
+    if (typeof record.content !== 'string') return { ok: false, message: `Поле content в сообщении истории №${index + 1} должно быть строкой` }
+    const content = record.content.trim()
+    if (!content) return { ok: false, message: `Пустое сообщение истории №${index + 1}` }
+    if (content.length > ASSISTANT_HISTORY_MAX_CONTENT_CHARS) {
+      return { ok: false, message: `Сообщение истории №${index + 1} длиннее ${ASSISTANT_HISTORY_MAX_CONTENT_CHARS} символов` }
+    }
+    total += content.length
+    if (total > ASSISTANT_HISTORY_MAX_TOTAL_CHARS) {
+      return { ok: false, message: `История длиннее ${ASSISTANT_HISTORY_MAX_TOTAL_CHARS} символов` }
+    }
+    history.push({ role: record.role, content })
+  }
+  return { ok: true, history }
+}
+
 function searchBlock(outcome: ReturnType<typeof runSearch>): AssistantSearchBlock {
   const activeFilters: AssistantFilterChip[] = outcome.activeFilters.map(chip => ({
     id: chip.id as SearchFilterKey,
@@ -267,6 +311,10 @@ export class AssistantService {
       ignored = [...new Set(body.ignored as SearchFilterKey[])]
     }
 
+    const parsedHistory = parseHistory(body.history)
+    if (!parsedHistory.ok) return this.error(400, 'invalid_history', parsedHistory.message)
+    const history = parsedHistory.history
+
     if (!this.status.enabled) {
       return this.error(503, 'assistant_disabled', this.status.reason ?? 'Помощник выключен', { reason: this.status.reason })
     }
@@ -274,6 +322,16 @@ export class AssistantService {
     const started = this.now()
     const index = this.getIndex()
     const outcome = runSearch(query, { snapshot: index.snapshot, ignored })
+    // Строгие условия (задача, бесплатность, локальный запуск, VRAM) берём
+    // только из текущего вопроса; история на них не влияет. А вот для
+    // понимания контекста (какие модели обсуждали, просьба сравнить/уточнить)
+    // используем последние реплики пользователя: это расширяет только
+    // текстовый поиск фрагментов, не ослабляя фильтры и не добавляя источников.
+    const priorUserText = history.filter(message => message.role === 'user').map(message => message.content).join(' ').trim()
+    const intentQuery = priorUserText ? `${priorUserText} ${query}`.trim() : query
+    // В чате любая осмысленная реплика — продолжение диалога: короткое «а дешевле?»
+    // или «сравни их» тоже уходит помощнику, даже если в нём нет вопросительного слова.
+    const substantive = isSubstantiveQuestion(query) || (history.length > 0 && query.length >= 2)
     const filters = effectiveFilters(query, ignored)
     const search = searchBlock(outcome)
     const limits = this.status.limits
@@ -310,7 +368,7 @@ export class AssistantService {
     })
 
     // 1. Обычный поиск: название модели/статьи, простые фильтры, список условий.
-    if (!isSubstantiveQuestion(query)) {
+    if (!substantive) {
       return finish({
         route: 'ordinary',
         reason: 'Запрос обработан обычным поиском: название, статья или простые условия — генерация не требуется.',
@@ -340,7 +398,7 @@ export class AssistantService {
       search.suggestions = suggestions
       return finish({
         route: 'memory',
-        reason: 'Вопрос о памяти и запуске: модель не вызывается; расчёт выполняет локальный калькулятор dequant.io.',
+        reason: 'Вопрос о памяти и запуске: модель не вызывается; расчёт выполняет локальный калькулятор dequantLabs.',
         modelCalled: false,
         answer: {
           status: 'insufficient_data',
@@ -358,13 +416,13 @@ export class AssistantService {
     }
 
     // 3. Строгий отбор фрагментов (до 5) с учётом условий.
-    const retrieval = retrieveSources({ index, query, filters, outcome })
+    const retrieval = retrieveSources({ index, query: intentQuery, filters, outcome })
     const fragments = retrieval.fragments
     const modelCandidates = retrieval.modelPool
 
     // 3a. Просят подобрать/сравнить модели, но подтверждённых моделей нет
     // (при этом найденные материалы объясняют, какие условия снять).
-    if (wantsModelPicks(query) && modelCandidates.length === 0 && fragments.length > 0) {
+    if (wantsModelPicks(intentQuery) && modelCandidates.length === 0 && fragments.length > 0) {
       const resolvedSources = fragments.map(toResolvedSource)
       const labels = outcome.activeFilters.map(chip => `«${chip.label}»`).join(', ')
       const note = relevantSearchNote(outcome.notes, filters, query)
@@ -398,16 +456,16 @@ export class AssistantService {
 
     // 3b. Нет ни одного фрагмента: без вызова модели объясняем, что не найдено.
     if (fragments.length === 0) {
-      const offTopic = !hasDomainSignal(query)
+      const offTopic = !hasDomainSignal(intentQuery)
       if (offTopic) {
         search.suggestions = ['Спросите о моделях, задачах или локальном запуске ИИ — например, о подборе модели для кода.']
         return finish({
           route: 'empty',
-          reason: 'Запрос вне тематики dequant.io; модель не вызывалась.',
+          reason: 'Запрос вне тематики dequantLabs; модель не вызывалась.',
           modelCalled: false,
           answer: {
             status: 'out_of_scope',
-            summary: 'Я помогаю только с выбором, сравнением и локальным запуском ИИ на dequant.io. Запрос не относится к моделям, задачам или запуску ИИ.',
+            summary: 'Я помогаю только с выбором, сравнением и локальным запуском ИИ на dequantLabs. Запрос не относится к моделям, задачам или запуску ИИ.',
             recommendations: [],
             sourceIds: [],
             clarification: null,
@@ -487,7 +545,7 @@ export class AssistantService {
       )
     }
 
-    const prompt = buildPrompt({ question: query, sources: fragments, terms: retrieval.terms, notes: outcome.notes })
+    const prompt = buildPrompt({ question: query, sources: fragments, terms: retrieval.terms, notes: outcome.notes, history })
 
     const fallback = (fallbackReason: AssistantFallbackReason): AssistantServiceResult => {
       const outcomeSources = resolveOutcomeSources(outcome, index)

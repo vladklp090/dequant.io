@@ -239,7 +239,7 @@ export default function ModelsPage({ weights, setWeights, selectedIds, toggleSel
     if (!requestedItem) return
     const name = requestedItem.source === 'editorial' ? requestedItem.model.name : requestedItem.model.id
     const previous = document.title
-    document.title = `${name} — dequant.io`
+    document.title = `${name} — dequantLabs`
     return () => { document.title = previous }
   }, [requestedItem])
 
@@ -282,7 +282,7 @@ export default function ModelsPage({ weights, setWeights, selectedIds, toggleSel
       /> : <section className="model-standalone model-standalone--message">
         <div className="model-standalone-top">
           <Link to={backHref} className="model-back-link">← Ко всем моделям</Link>
-          <span className="model-standalone-source">dequant.io</span>
+          <span className="model-standalone-source">dequantLabs</span>
         </div>
         <div className="model-standalone-panel">
           <p className="kicker">{onlineLoading ? 'Загрузка' : 'Карточка не найдена'}</p>

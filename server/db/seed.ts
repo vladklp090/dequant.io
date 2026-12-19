@@ -26,7 +26,7 @@ import { withTransaction } from './index.ts'
 import { createRepositories, type CatalogAudit } from './repositories.ts'
 
 /**
- * Seed каталога dequant.io из текущих источников:
+ * Seed каталога dequantLabs из текущих источников:
  *  - src/data/models.ts — 15 редакционных карточек;
  *  - public/data/online-models.json — снимок Hugging Face (484 уникальные онлайн-модели);
  *  - src/data/articles.ts — 11 статей базы знаний.

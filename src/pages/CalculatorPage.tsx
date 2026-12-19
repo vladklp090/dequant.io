@@ -903,7 +903,7 @@ export default function CalculatorPage() {
                   возвращает справочную оценку dequant-reference.
                 </p>
                 <p className="calc-note">
-                  Справочная оценка <strong>dequant-reference</strong> — собственная прозрачная формула dequant.io; она не маркируется как Magnitude.
+                  Справочная оценка <strong>dequant-reference</strong> — собственная прозрачная формула dequantLabs; она не маркируется как Magnitude.
                   Модели и лицензии: <Link to="/models">каталог моделей</Link> · <Link to="/learn/local">локальный запуск</Link>
                 </p>
               </article>

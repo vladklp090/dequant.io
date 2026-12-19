@@ -12,7 +12,7 @@ function makeDist(): string {
   const root = mkdtempSync(join(tmpdir(), 'dequant-dist-'))
   mkdirSync(join(root, 'assets'), { recursive: true })
   mkdirSync(join(root, 'data'), { recursive: true })
-  writeFileSync(join(root, 'index.html'), '<!doctype html><html lang="ru"><head><title>dequant.io — подбор и сравнение нейросетей</title></head><body><div id="root"></div></body></html>')
+  writeFileSync(join(root, 'index.html'), '<!doctype html><html lang="ru"><head><title>dequantLabs — подбор и сравнение нейросетей</title></head><body><div id="root"></div></body></html>')
   writeFileSync(join(root, 'assets', 'app-abc.js'), 'console.log("app")')
   writeFileSync(join(root, 'data', 'online-models.json'), '{"ok":true}')
   return root
@@ -51,7 +51,7 @@ test('статический сервер: SPA-fallback, кэш, 404 для ас
     assert.equal(index.status, 200)
     assert.match(String(index.headers.get('content-type')), /text\/html/)
     assert.match(index.headers.get('cache-control') ?? '', /no-cache/)
-    assert.match(index.text, /<title>dequant\.io — подбор и сравнение нейросетей<\/title>/)
+  assert.match(index.text, /<title>dequantLabs — подбор и сравнение нейросетей<\/title>/)
 
     const asset = await api<string>(baseUrl, '/assets/app-abc.js')
     assert.equal(asset.status, 200)

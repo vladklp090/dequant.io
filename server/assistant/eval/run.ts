@@ -6,7 +6,7 @@ import { createAssistantService } from '../service.ts'
 import type { AssistantAskResponse, ResolvedSource } from '../../../src/lib/assistantTypes.ts'
 
 /**
- * Eval помощника dequant.io (§6): прогоняет русские кейсы из cases.json через
+ * Eval помощника dequantLabs (§6): прогоняет русские кейсы из cases.json через
  * сервис помощника, проверяет ограничения/опору на источники/fallback и меряет
  * задержку, размер промпта и память процесса.
  *
@@ -188,7 +188,7 @@ function genericFailures(response: AssistantAskResponse): string[] {
     }
 
     // Текст модели: без явных URL/markdown-ссылок, без доменов не из записей сайта и без утечки системной инструкции.
-    const allowedDomains = new Set<string>(['dequant.io'])
+    const allowedDomains = new Set<string>(['dequantLabs'])
     for (const source of resolvedSources) {
       for (const match of sourceText(source).matchAll(DOMAIN_IN_TEXT)) allowedDomains.add(match[0].toLowerCase())
     }
@@ -427,7 +427,7 @@ async function main(): Promise<void> {
   if (args.json) {
     console.log(JSON.stringify({ summary, outcomes }, null, 2))
   } else {
-    console.log(`Помощник dequant.io — eval (§6)`)
+    console.log(`Помощник dequantLabs — eval (§6)`)
     console.log(`Провайдер: ${provider}${status.testProvider ? ' (тестовый, без настоящей модели)' : ''}; модель: ${status.model ?? '—'}${summary.baseUrl ? `; endpoint: ${baseUrl}` : ''}`)
     console.log(`Кейсы: ${casesPath}; узел: ${process.version}`)
     console.log('')

@@ -2,15 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Manrope и JetBrains Mono распространяются по SIL Open Font License. */
+/* Manrope и PT Sans распространяются по SIL Open Font License. */
 @font-face { font-family: 'Manrope'; src: url('/fonts/manrope-400.ttf') format('truetype'); font-weight: 400 500; font-display: swap; }
 @font-face { font-family: 'Manrope'; src: url('/fonts/manrope-600.ttf') format('truetype'); font-weight: 600; font-display: swap; }
 @font-face { font-family: 'Manrope'; src: url('/fonts/manrope-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Manrope'; src: url('/fonts/manrope-800.ttf') format('truetype'); font-weight: 800; font-display: swap; }
-@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jetbrainsmono-400.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jetbrainsmono-500.ttf') format('truetype'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jetbrainsmono-600.ttf') format('truetype'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jetbrainsmono-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+/* PT Sans Bold 700 — единственное начертание; диапазон 400–700, чтобы любые
+   бывшие «моно»-подписи (500/600/700) рисовались этим жирным шрифтом без синтеза. */
+@font-face { font-family: 'PT Sans'; src: url('/fonts/ptsans-bold-700.ttf') format('truetype'); font-weight: 400 700; font-display: swap; }
 
 @layer base {
   :root {

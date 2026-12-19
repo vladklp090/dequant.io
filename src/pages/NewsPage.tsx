@@ -27,7 +27,7 @@ export default function NewsPage() {
   }, [selected])
 
   return <>
-    <PageIntro eyebrow="dequant.io" title="Новости" description="Главное из мира ИИ за день и обновления справочника." />
+    <PageIntro eyebrow="dequantLabs" title="Новости" description="Главное из мира ИИ за день и обновления справочника." />
 
     <section className="section news-section" aria-labelledby="daily-news-heading">
       <div className="news-section-head">

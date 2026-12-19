@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { withTransaction } from './index.ts'
 
 /**
- * Репозитории (DAL) dequant.io.
+ * Репозитории (DAL) dequantLabs.
  *
  * Все пользовательские методы принимают user_id только от вызывающего кода
  * (из проверенной сессии) и никогда не берут его из тела запроса.

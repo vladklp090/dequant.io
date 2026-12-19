@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Проверка индивидуальных preview-страниц dequant.io без интеграции в server/index.ts:
+// Проверка индивидуальных preview-страниц dequantLabs без интеграции в server/index.ts:
 //   1) собирает временный dist (копия dist/ + generate-previews.mjs), не трогая основной dist;
 //   2) поднимает мини-статический сервер с тем же контрактом resolvePreview/isPreviewPathname;
 //   3) проверяет HTTP без JavaScript: мета-теги, 200, Content-Type, Cache-Control: no-cache,
@@ -286,32 +286,32 @@ try {
   }
 
   await checkPreview('/models/openai-astra/', {
-    title: 'GPT-6.2 Astra — dequant.io',
+    title: 'GPT-6.2 Astra — dequantLabs',
     canonical: `${siteUrl}/models/openai-astra/`,
     redirect: `${basePath}/#/models?model=openai-astra`,
   })
   await checkPreview('/models/openai-astra', {
-    title: 'GPT-6.2 Astra — dequant.io',
+    title: 'GPT-6.2 Astra — dequantLabs',
     canonical: `${siteUrl}/models/openai-astra/`,
     redirect: `${basePath}/#/models?model=openai-astra`,
   })
   await checkPreview('/models/online/moonshotai/kimi-k3.1-pro/', {
-    title: 'moonshotai/Kimi-K3.1-Pro — dequant.io',
+    title: 'moonshotai/Kimi-K3.1-Pro — dequantLabs',
     canonical: `${siteUrl}/models/online/moonshotai/kimi-k3.1-pro/`,
     redirect: `${basePath}/#/models?model=online:moonshotai/kimi-k3.1-pro`,
   })
   await checkPreview('/models/online/MoonshotAI/Kimi-K3.1-Pro/', {
-    title: 'moonshotai/Kimi-K3.1-Pro — dequant.io',
+    title: 'moonshotai/Kimi-K3.1-Pro — dequantLabs',
     canonical: `${siteUrl}/models/online/moonshotai/kimi-k3.1-pro/`,
     redirect: `${basePath}/#/models?model=online:moonshotai/kimi-k3.1-pro`,
   })
   await checkPreview('/learn/articles/local-model-formats/', {
-    title: 'Форматы локальных моделей (GGUF, safetensors) — dequant.io',
+    title: 'Форматы локальных моделей (GGUF, safetensors) — dequantLabs',
     canonical: `${siteUrl}/learn/articles/local-model-formats/`,
     redirect: `${basePath}/#/learn/articles/local-model-formats`,
   })
   await checkPreview('/learn/articles/local-model-formats', {
-    title: 'Форматы локальных моделей (GGUF, safetensors) — dequant.io',
+    title: 'Форматы локальных моделей (GGUF, safetensors) — dequantLabs',
     canonical: `${siteUrl}/learn/articles/local-model-formats/`,
     redirect: `${basePath}/#/learn/articles/local-model-formats`,
   })
@@ -396,7 +396,7 @@ try {
     const heading = await cdp.text('#model-detail-title')
     check('редирект /models/openai-astra/ → /#/models?model=openai-astra', state.pathname === `${basePath}/` && decodeURIComponent(state.hash) === '#/models?model=openai-astra', JSON.stringify(state))
     check('карточка модели открылась (h1 = GPT-6.2 Astra)', heading.includes('GPT-6.2 Astra'), heading)
-    check('title карточки — GPT-6.2 Astra — dequant.io', state.title === 'GPT-6.2 Astra — dequant.io', state.title)
+    check('title карточки — GPT-6.2 Astra — dequantLabs', state.title === 'GPT-6.2 Astra — dequantLabs', state.title)
     pageErrors.push(...cdp.pageErrors())
     await cdp.screenshot('01-editorial-redirect')
   })
@@ -411,7 +411,7 @@ try {
     const body = await cdp.text('main')
     check('редирект /models/online/moonshotai/kimi-k3.1-pro/ → /#/models?model=online:moonshotai/kimi-k3.1-pro', state.pathname === `${basePath}/` && decodeURIComponent(state.hash) === '#/models?model=online:moonshotai/kimi-k3.1-pro', JSON.stringify(state))
     check('онлайн-карточка загрузилась (moonshotai/Kimi-K3.1-Pro)', note.includes('moonshotai/Kimi-K3.1-Pro') && !body.includes('Такой модели нет в каталоге'), note)
-    check('title онлайн-карточки — moonshotai/Kimi-K3.1-Pro — dequant.io', state.title === 'moonshotai/Kimi-K3.1-Pro — dequant.io', state.title)
+    check('title онлайн-карточки — moonshotai/Kimi-K3.1-Pro — dequantLabs', state.title === 'moonshotai/Kimi-K3.1-Pro — dequantLabs', state.title)
     pageErrors.push(...cdp.pageErrors())
     await cdp.screenshot('02-online-redirect')
   })
@@ -425,7 +425,7 @@ try {
     const heading = await cdp.text('h1')
     check('редирект /learn/articles/local-model-formats/ → /#/learn/articles/local-model-formats', state.pathname === `${basePath}/` && decodeURIComponent(state.hash) === '#/learn/articles/local-model-formats', JSON.stringify(state))
     check('статья открылась (h1 = Форматы локальных моделей…)', heading.includes('Форматы локальных моделей (GGUF, safetensors)'), heading)
-    check('title статьи — Форматы локальных моделей (GGUF, safetensors) — dequant.io', state.title === 'Форматы локальных моделей (GGUF, safetensors) — dequant.io', state.title)
+    check('title статьи — Форматы локальных моделей (GGUF, safetensors) — dequantLabs', state.title === 'Форматы локальных моделей (GGUF, safetensors) — dequantLabs', state.title)
     pageErrors.push(...cdp.pageErrors())
     await cdp.screenshot('03-article-redirect')
   })
@@ -463,7 +463,7 @@ try {
       check('без JS: видны название и описание', text.includes('GPT-6.2 Astra') && text.includes('Универсальный агент и Codex'), text.slice(0, 120))
       check('без JS: видна подсказка про JavaScript', text.includes('Автоматическое перенаправление требует JavaScript'))
       check('без JS: ссылка ведёт на hash-маршрут', linkHref === `${basePath}/#/models?model=openai-astra`, String(linkHref))
-      check('без JS: title в документе — GPT-6.2 Astra — dequant.io', title === 'GPT-6.2 Astra — dequant.io', title)
+      check('без JS: title в документе — GPT-6.2 Astra — dequantLabs', title === 'GPT-6.2 Astra — dequantLabs', title)
       await cdp.screenshot('05-nojs-fallback')
     } finally {
       await cdp.send('Emulation.setScriptExecutionDisabled', { value: false })

@@ -3,7 +3,7 @@ import type { AuthProviderConfig } from '../config.ts'
 import type { IdentityClaims } from '../db/repositories.ts'
 
 /**
- * OIDC-клиент dequant.io на openid-client@6 (OpenID Connect, Authorization Code + PKCE S256).
+ * OIDC-клиент dequantLabs на openid-client@6 (OpenID Connect, Authorization Code + PKCE S256).
  *
  * Провайдеры задаются в config.auth.providers (Google через GOOGLE_CLIENT_ID/SECRET
  * или произвольные OIDC-провайдеры через OIDC_PROVIDERS). Discovery выполняется

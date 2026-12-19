@@ -23,7 +23,7 @@ export const MAGNITUDE_DEPENDENCY_NOTE =
   'Ключевые зависимости: magnitude-engine, magnitude-executor, magnitude-cost-model, seismic (топология/измерения), magnitude-kernels, magnitude-ggml; внешние — serde/serde_json, tokio, postcard, sha2, opentelemetry, libc, tracing, gimli (Linux x86-64). Сборка выполняется через cargo build --release -p magnitude-engine --bin magnitude-assess.'
 
 export const MAGNITUDE_SOURCE_NOTES: string[] = [
-  'Magnitude распространяется под Apache-2.0; исходники не копировались в dequant.io.',
+  'Magnitude распространяется под Apache-2.0; исходники не копировались в dequantLabs.',
   'Оценка Magnitude требует измеренных характеристик оборудования (ExecutorCosts в kernel cache) и GGUF-файла; подставить вместо них конфигурацию модели нельзя.',
   'Наш расчёт — dequant-reference; он не маркируется как Magnitude и не использует его результаты.',
 ]

@@ -2,7 +2,7 @@ import { isAbsolute, relative, resolve } from 'node:path'
 import { statSync } from 'node:fs'
 
 /**
- * Серверная поддержка индивидуальных preview-страниц dequant.io.
+ * Серверная поддержка индивидуальных preview-страниц dequantLabs.
  *
  * Генератор `scripts/generate-previews.mjs` пишет статические страницы в `dist/`:
  *   - `models/<id>/index.html`                  — редакционная модель;

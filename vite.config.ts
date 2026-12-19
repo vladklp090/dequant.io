@@ -31,8 +31,8 @@ export default defineConfig(({ mode }) => {
       // использования, чтобы первый заход не скачивал их все сразу.
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'data/models.json'],
       manifest: {
-        name: 'dequant.io — подбор и сравнение нейросетей',
-        short_name: 'dequant.io',
+        name: 'dequantLabs — подбор и сравнение нейросетей',
+        short_name: 'dequantLabs',
         description: 'Подберите нейросеть под свою задачу, сравните модели и узнайте, какие из них можно запустить на вашем компьютере.',
         lang: 'ru',
         start_url: './',
@@ -84,7 +84,13 @@ export default defineConfig(({ mode }) => {
     }),
   ],
   // В режиме разработки API обслуживает локальный сервер (npm run server, порт 3030).
-  server: { port: 3000, proxy: { '/api': { target: 'http://127.0.0.1:3030', changeOrigin: false } } },
+  server: {
+    port: 3000,
+    proxy: { '/api': { target: 'http://127.0.0.1:3030', changeOrigin: false } },
+    // Тесты Node создают временные каталоги в server/tests и .tmp; их EBUSY
+    // ронял dev-watcher. Наблюдаем только за исходниками/ассетами.
+    watch: { ignored: ['**/server/tests/**', '**/.tmp/**', '**/dist/**', '**/scripts/e2e/artifacts/**', '**/*.tmpdir/**', '**/*.tmp'] },
+  },
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
   }
 })

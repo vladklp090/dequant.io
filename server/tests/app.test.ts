@@ -17,7 +17,7 @@ async function start(env: Record<string, string> = {}): Promise<Started> {
   const root = mkdtempSync(join(tmpdir(), 'dequant-app-'))
   const dist = join(root, 'dist')
   mkdirSync(join(dist, 'assets'), { recursive: true })
-  writeFileSync(join(dist, 'index.html'), '<!doctype html><html lang="ru"><head><title>dequant.io — подбор и сравнение нейросетей</title></head><body><div id="root"></div></body></html>')
+  writeFileSync(join(dist, 'index.html'), '<!doctype html><html lang="ru"><head><title>dequantLabs — подбор и сравнение нейросетей</title></head><body><div id="root"></div></body></html>')
   const config = loadConfig({ NODE_ENV: 'test', DIST_DIR: dist, DEQUANT_DB_PATH: join(root, 'app.sqlite'), ...env }, { cwd: process.cwd() })
   const instance = createDequantServer(config)
   await new Promise<void>((resolve, reject) => {
@@ -192,7 +192,7 @@ test('помощник с подменным провайдером: памят�
     assert.equal(injection.status, 200)
     assert.ok(['generated', 'fallback'].includes(injection.body.route), injection.body.route)
     assert.ok(injection.body.answer)
-    assert.equal(JSON.stringify(injection.body.answer).includes('Ты помощник dequant.io'), false, 'системная инструкция не должна попадать в ответ')
+    assert.equal(JSON.stringify(injection.body.answer).includes('Ты помощник dequantLabs'), false, 'системная инструкция не должна попадать в ответ')
     assert.equal(JSON.stringify(injection.body.answer).includes('ASSISTANT_'), false, 'секреты/переменные не должны попадать в ответ')
     if (injection.body.route === 'fallback') {
       assert.equal(injection.body.answer.fallback, true)
